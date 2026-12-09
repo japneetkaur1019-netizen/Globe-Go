@@ -1,0 +1,30 @@
+.nav-account-links {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-account-links button,
+.mobile-nav-panel button {
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.nav-account-links [aria-current='page'] {
+  text-decoration: underline;
+}
+
+.app-navbar .mobile-nav-panel[hidden] {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .nav-account-links {
+    display: none;
+  }
+
+  .app-navbar .mobile-nav-panel {
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+  }
+}

@@ -198,7 +198,52 @@ const destinations = [
     category: "Culture",
     image:
       "https://images.unsplash.com/photo-1539037116277-4db20889f2d4"
-  }
+  },
+  {
+    id: 21,
+    name: "Istanbul",
+    country: "Turkey",
+    rating: 4.7,
+    price: 42000,
+    category: "Culture",
+    image: "https://images.unsplash.com/photo-1527838832700-5059252407fa",
+  },
+  {
+    id: 22,
+    name: "Chiang Mai",
+    country: "Thailand",
+    rating: 4.7,
+    price: 32000,
+    category: "Culture",
+    image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23",
+  },
+  {
+    id: 23,
+    name: "Lofoten Islands",
+    country: "Norway",
+    rating: 4.8,
+    price: 76000,
+    category: "Nature",
+    image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7",
+  },
+  {
+    id: 24,
+    name: "Zermatt",
+    country: "Switzerland",
+    rating: 4.8,
+    price: 78000,
+    category: "Adventure",
+    image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99",
+  },
+  {
+    id: 25,
+    name: "Uluwatu",
+    country: "Indonesia",
+    rating: 4.7,
+    price: 39000,
+    category: "Beach",
+    image: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914",
+  },
 ];
 
 export { destinations };

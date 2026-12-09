@@ -25,7 +25,7 @@ export default function DestinationWeather({ destination }) {
         <span title={`Current temperature for ${destination.title}, reported ${weather.time} local time`}>
           {Math.round(weather.temperature)}°C now · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
         </span>
-      ) : 'Loading weather…'}
+      ) : weather?.status === 'empty' ? 'No current temperature reported' : 'Loading weather…'}
     </span>
   );
 }

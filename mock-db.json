@@ -1,0 +1,150 @@
+{
+  "weekendDeals": [
+    {
+      "id": "hotel-1",
+      "name": "The Imperial New Delhi",
+      "city": "New Delhi, India",
+      "rating": 9.6,
+      "ratingLabel": "Exceptional",
+      "reviews": 860,
+      "nightlyRate": 18500,
+      "totalRate": 44000,
+      "originalTotal": 58000,
+      "vipAccess": true,
+      "memberPrice": true,
+      "image": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      "id": "hotel-2",
+      "name": "Orchid Hotel & Spa Chandigarh",
+      "city": "Zirakpur, India",
+      "rating": 9.4,
+      "ratingLabel": "Exceptional",
+      "reviews": 450,
+      "nightlyRate": 4600,
+      "totalRate": 9800,
+      "originalTotal": 13200,
+      "vipAccess": false,
+      "memberPrice": true,
+      "image": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      "id": "hotel-3",
+      "name": "WelcomHeritage Santa Roza Kasauli",
+      "city": "Kasauli Hills, India",
+      "rating": 9.4,
+      "ratingLabel": "Exceptional",
+      "reviews": 670,
+      "nightlyRate": 10600,
+      "totalRate": 25200,
+      "originalTotal": 32500,
+      "vipAccess": true,
+      "memberPrice": true,
+      "image": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      "id": "hotel-4",
+      "name": "WelcomHeritage Elysium Resort & Spa",
+      "city": "Shimla, India",
+      "rating": 9.2,
+      "ratingLabel": "Wonderful",
+      "reviews": 520,
+      "nightlyRate": 8300,
+      "totalRate": 19600,
+      "originalTotal": 28600,
+      "vipAccess": false,
+      "memberPrice": true,
+      "image": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80"
+    }
+  ],
+  "reelDestinations": [
+    {
+      "id": "santorini",
+      "theme": "beach",
+      "exploreQuery": "Santorini",
+      "latitude": 36.3932,
+      "longitude": 25.4615,
+      "title": "Santorini, Greece",
+      "subtitle": "Aegean Sea Cliffside Villas & Windmills at Dusk",
+      "tag": "Mediterranean Sunset",
+      "image": "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "istanbul",
+      "theme": "city",
+      "exploreQuery": "Istanbul",
+      "latitude": 41.0082,
+      "longitude": 28.9784,
+      "title": "Istanbul, Turkey",
+      "subtitle": "Bosphorus Bridge & City Lights over the Strait",
+      "tag": "Historic Skyline",
+      "image": "https://images.unsplash.com/photo-1527838832700-5059252407fa?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "chiangmai",
+      "theme": "city",
+      "exploreQuery": "Chiang Mai",
+      "latitude": 18.7883,
+      "longitude": 98.9853,
+      "title": "Chiang Mai, Thailand",
+      "subtitle": "Yi Peng Lantern Festival Floating into Night Skies",
+      "tag": "Golden Lanterns",
+      "image": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "norway",
+      "theme": "winter",
+      "exploreQuery": "Lofoten Islands",
+      "latitude": 68.209,
+      "longitude": 13.61,
+      "title": "Lofoten Islands, Norway",
+      "subtitle": "Emerald Aurora Borealis dancing over Snowy Fjords",
+      "tag": "Northern Lights",
+      "image": "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "newyork",
+      "theme": "city",
+      "exploreQuery": "New York",
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "title": "New York City, USA",
+      "subtitle": "Golden Hour Sunset over Manhattan & Harbor",
+      "tag": "Iconic Metropolis",
+      "image": "https://images.unsplash.com/photo-1506146332389-18140dc7b2fb?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "kyoto",
+      "theme": "city",
+      "exploreQuery": "Kyoto",
+      "latitude": 35.0116,
+      "longitude": 135.7681,
+      "title": "Kyoto, Japan",
+      "subtitle": "Ancient Pagodas & Lantern-lit Temples at Twilight",
+      "tag": "Cultural Heritage",
+      "image": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "swissalps",
+      "theme": "winter",
+      "exploreQuery": "Zermatt",
+      "latitude": 46.0207,
+      "longitude": 7.7491,
+      "title": "Zermatt, Switzerland",
+      "subtitle": "Sunset Alpine Glow on Snow-Capped Matterhorn",
+      "tag": "Alpine Wonder",
+      "image": "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=2200&q=85"
+    },
+    {
+      "id": "bali",
+      "theme": "beach",
+      "exploreQuery": "Uluwatu",
+      "latitude": -8.8291,
+      "longitude": 115.0849,
+      "title": "Uluwatu, Bali",
+      "subtitle": "Cliffside Ocean Temple & Golden Coral Sunsets",
+      "tag": "Tropical Paradise",
+      "image": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=2200&q=85"
+    }
+  ]
+}

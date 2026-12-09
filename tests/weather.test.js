@@ -53,3 +53,14 @@ test('failed weather can be retried and other destination responses remain indep
   assert.equal(store.getState().weather.byDestination.kyoto.status, 'succeeded');
   assert.equal(store.getState().weather.byDestination['another-city'].status, 'succeeded');
 });
+
+test('weather reports an empty response separately from a failed request', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true, json: async () => ({ current: { temperature_2m: null } }),
+  }));
+  const store = configureStore({ reducer: { weather: reducer } });
+  await store.dispatch(fetchDestinationWeather(destination));
+  assert.equal(store.getState().weather.byDestination.kyoto.status, 'empty');
+  await store.dispatch(fetchDestinationWeather(destination));
+  assert.equal(fetchMock.mock.callCount(), 1);
+});

@@ -18,7 +18,7 @@ export const fetchDestinationWeather = createAsyncThunk(
     condition: ({ id }, { getState }) => {
       const entry = getState().weather.byDestination[id];
       // Deduplicate StrictMode requests and reuse recent successful responses.
-      return entry?.status !== 'loading' && !(entry?.status === 'succeeded' && Date.now() - entry.fetchedAt < CACHE_MS);
+      return entry?.status !== 'loading' && !(entry?.fetchedAt && Date.now() - entry.fetchedAt < CACHE_MS);
     },
   },
 );
@@ -32,7 +32,9 @@ const weatherSlice = createSlice({
       state.byDestination[action.meta.arg.id] = { status: 'loading', error: null };
     })
     .addCase(fetchDestinationWeather.fulfilled, (state, action) => {
-      state.byDestination[action.meta.arg.id] = { ...action.payload, status: 'succeeded', error: null };
+      state.byDestination[action.meta.arg.id] = {
+        ...action.payload, status: action.payload.temperature === undefined ? 'empty' : 'succeeded', error: null,
+      };
     })
     .addCase(fetchDestinationWeather.rejected, (state, action) => {
       state.byDestination[action.meta.arg.id] = { status: 'failed', error: action.payload || 'Weather is unavailable. Please retry.' };

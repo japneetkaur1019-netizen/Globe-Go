@@ -85,3 +85,13 @@ The team merge retains nested group pages, profile Travel Vault, updated wishlis
 For live flight offers, create a local .env using .env.example and set your own DUFFEL_ACCESS_TOKEN. The real .env is ignored by Git. Without a token, flight search shows clearly marked demonstration results so the frontend booking walkthrough remains available. No real payment or flight order is submitted by this demo.
 
 The dashboard stylesheet is now required by the incoming Dashboard page, so it is retained despite the earlier cleanup.
+
+## Mock catalogue API
+
+Run `npm ci` once, then `npm start` to start the React app, flight API and JSON Server together. Run `npm run server:catalog` to start just JSON Server.
+
+JSON Server reads `mock-db.json` and binds to `127.0.0.1:3001`. The home page fetches `GET /weekendDeals` in development, and displays built-in deals with a retry option if the API is unavailable. On Vercel the home page reads `/api/weekendDeals`; the function serves the committed mock data. Set `VITE_CATALOG_API_URL` at build time to use a different catalogue API. The mock database also exposes `GET /reelDestinations`. Edit `mock-db.json` to change the mock API data. Keep credentials out of the catalogue file.
+
+## Vercel
+
+Vercel builds the Vite site and serves the catalogue and flight endpoints from the API directory. Direct visits to React routes load the app through the SPA rewrite. To enable live flight offers, configure DUFFEL_ACCESS_TOKEN as a server-side Vercel environment variable. With no token, the flight search uses demo results. Accounts are browser-local for the evaluation.

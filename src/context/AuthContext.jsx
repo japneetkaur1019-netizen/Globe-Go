@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from './AppContext.jsx';
+import { passwordVerifier, readLocalAccounts, saveLocalAccounts } from '../utils/localAccounts.js';
 
 const AUTH_USER_KEY = 'globego_auth_user';
 
@@ -74,13 +75,13 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const { showToast, addNotification } = useApp();
 
-  // Load persisted user or default to Alex Morgan
+  // Restore a browser demo session.
   const [user, setUser] = useState(() => {
     try {
       const stored = localStorage.getItem(AUTH_USER_KEY);
-      return stored ? JSON.parse(stored) : DEMO_ACCOUNTS[0];
+      return stored ? JSON.parse(stored) : null;
     } catch {
-      return DEMO_ACCOUNTS[0];
+      return null;
     }
   });
 
@@ -92,6 +93,11 @@ export function AuthProvider({ children }) {
     try {
       if (user) {
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+        const accounts = readLocalAccounts();
+        const account = accounts.find(({ profile }) => profile.id === user.id);
+        if (account) {
+          saveLocalAccounts(accounts.map((entry) => entry === account ? { ...entry, profile: user } : entry));
+        }
       } else {
         localStorage.removeItem(AUTH_USER_KEY);
       }
@@ -114,41 +120,27 @@ export function AuthProvider({ children }) {
     setAuthModalOpen(false);
   }, []);
 
-  // Login handler
-  const login = useCallback((email, _password) => {
-    // Check if matches one of our demo accounts
-    const match = DEMO_ACCOUNTS.find(
-      (acc) => acc.email.toLowerCase() === email.trim().toLowerCase()
-    );
+  const login = useCallback(async (email, password) => {
+    const account = readLocalAccounts().find(({ profile }) => profile.email.toLowerCase() === email);
+    if (!account || await passwordVerifier(password, account.salt) !== account.verifier) {
+      throw new Error('Email or password is incorrect.');
+    }
 
-    const loggedInUser = match || {
-      id: `usr_${Date.now()}`,
-      name: email.split('@')[0].replace('.', ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      email: email.trim(),
-      phone: '+1 (555) 019-2834',
-      avatar: AVATAR_PRESETS[0],
-      membershipTier: 'Silver Member',
-      memberSince: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-      points: 2500,
-      tierProgress: 25,
-      passportNumber: 'A12345678',
-      nationality: 'International',
-      homeAirport: 'DEL - Delhi Airport',
-      preferredAirline: 'Air India',
-      dietaryPreference: 'Standard',
-      seatPreference: 'Window',
-      bio: 'GlobeGo explorer.'
-    };
-
-    setUser(loggedInUser);
+    setUser(account.profile);
     setAuthModalOpen(false);
-    showToast('Signed In', `Welcome back, ${loggedInUser.name}!`, 'User');
-    addNotification('User', 'Sign In Successful', `Logged in as ${loggedInUser.name} (${loggedInUser.membershipTier}).`);
-    return loggedInUser;
-  }, [showToast, addNotification]);
+    showToast('Signed In', `Welcome back, ${account.profile.name}!`, 'User');
+  }, [showToast]);
 
   // Signup handler
-  const signup = useCallback((userData) => {
+  const signup = useCallback(async ({ password, ...userData }) => {
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+    const verifier = await passwordVerifier(password, salt);
+    const accounts = readLocalAccounts();
+    if ([...accounts.map(({ profile }) => profile), ...DEMO_ACCOUNTS].some(
+      (profile) => profile.email.toLowerCase() === userData.email,
+    )) {
+      throw new Error('An account already exists for that email.');
+    }
     const newUser = {
       id: `usr_${Date.now()}`,
       name: userData.name || 'New Traveler',
@@ -168,6 +160,7 @@ export function AuthProvider({ children }) {
       bio: userData.bio || 'New member exploring the world with GlobeGo.'
     };
 
+    saveLocalAccounts([...accounts, { profile: newUser, salt, verifier }]);
     setUser(newUser);
     setAuthModalOpen(false);
     showToast('Account Created!', 'Welcome to GlobeGo! 500 bonus reward points added.', 'Sparkles');

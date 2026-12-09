@@ -70,28 +70,16 @@ export default function Profile() {
   const [priceAlerts, setPriceAlerts] = useState(true);
   const [twoFactorAuth, setTwoFactorAuth] = useState(false);
 
-  if (!isAuthenticated || !user) {
-    return (
-      <div className="profile-page">
-        <div className="profile-container">
-          <div className="profile-hero-card card" style={{ padding: '60px 24px', textAlign: 'center' }}>
-            <User size={56} style={{ margin: '0 auto 16px', color: 'var(--ink-400)' }} />
-            <h2>Please Sign In to Access Your Profile</h2>
-            <p style={{ color: 'var(--ink-500)', maxWidth: '440px', margin: '8px auto 24px' }}>
-              Create an account or sign in to view your Voyager tier rewards, confirmed e-tickets, and travel preferences.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={openLoginModal}
-            >
-              Sign In to GlobeGo
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Ensure there is always an active profile user
+  const activeUser = user || demoAccounts?.[0] || {
+    name: 'Alex Morgan',
+    email: 'alex.morgan@globego.travel',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+    membershipTier: 'Platinum Voyager',
+    points: 14250,
+    tierProgress: 78,
+  };
+
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;
@@ -176,16 +164,6 @@ export default function Profile() {
               >
                 <Edit3 size={15} />
                 <span>{activeTab === 'edit' ? 'Close Editor' : 'Edit Profile'}</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={logout}
-                title="Sign out of your account"
-              >
-                <LogOut size={15} />
-                <span>Sign Out</span>
               </button>
             </div>
           </div>

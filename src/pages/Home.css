@@ -1,0 +1,134 @@
+.app-content .expedia-hero-wrapper {
+  padding-top: 24px;
+}
+
+.expedia-hero-wrapper .hero-reel-badge-row {
+  position: relative;
+  inset: auto;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 24px 16px;
+}
+
+.hero-reel-destination-pill a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.reel-theme-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  background: rgba(10, 37, 64, 0.85);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  pointer-events: auto;
+}
+
+.reel-theme-picker select,
+.weekend-filters select,
+.weekend-filters input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+  background: var(--white);
+  color: var(--ink-900);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.reel-theme-picker select {
+  width: auto;
+}
+
+.weekend-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.weekend-filters label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.weekend-filters .weekend-vip-toggle {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+}
+
+.search-inputs-grid.portal-search-grid {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.portal-search-grid input {
+  min-width: 0;
+}
+
+.portal-search-grid small {
+  color: var(--ink-900);
+  line-height: 1.35;
+}
+
+.portal-search-grid .search-submit-btn {
+  min-height: 52px;
+}
+
+.search-widget-card .search-options-row {
+  flex-wrap: wrap;
+}
+
+.package-deal-card,
+.travel-style-card {
+  display: block;
+  text-decoration: none;
+}
+
+.vacation-rentals-grid .rental-type-card {
+  cursor: default;
+}
+
+.portal-search-note {
+  margin: 12px 0 0;
+  color: var(--ink-500);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 480px) {
+  .search-inputs-grid.portal-search-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portal-search-grid > :first-child,
+  .portal-search-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 850px) {
+  .search-inputs-grid.portal-search-grid {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .portal-search-grid > :first-child,
+  .portal-search-grid > :last-child {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-reel-slide {
+    transition: none;
+  }
+}

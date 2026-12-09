@@ -7,6 +7,7 @@ import TravelPreferences from './pages/TravelPreferences.jsx';
 import TravelStatsAchievements from './pages/TravelStatsAchievements.jsx';
 import Profile from './pages/profile/Profile.jsx';
 import AuthPage from './pages/auth/AuthPage.jsx';
+import { useAuth } from './context/AuthContext.jsx';
 
 // Discovery, Wishlist & Group
 import Explore from './pages/Explore/Explore.jsx';
@@ -28,6 +29,7 @@ import BookingConfirmation from './pages/flights/BookingConfirmation.jsx';
 import FlightLayout from './routes/FileLayout.jsx';
 import RequireBooking from './routes/RequireBooking.jsx';
 export default function App() {
+  const { isAuthenticated } = useAuth();
   return (
     <Routes>
       <Route element={<AppLayout />}>
@@ -37,10 +39,9 @@ export default function App() {
           <Route path="/preferences" element={<TravelPreferences />} />
           <Route path="/stats" element={<TravelStatsAchievements />} />
 
-          {/* User Auth & Profile Routes */}
-          <Route path="/login" element={<AuthPage defaultMode="login" />} />
-          <Route path="/signup" element={<AuthPage defaultMode="signup" />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/login" element={isAuthenticated ? <Navigate to="/profile" replace /> : <AuthPage mode="login" />} />
+          <Route path="/signup" element={isAuthenticated ? <Navigate to="/profile" replace /> : <AuthPage mode="signup" />} />
+          <Route path="/profile" element={isAuthenticated ? <Profile /> : <Navigate to="/login" replace />} />
 
           {/* Discovery & Wishlist */}
           <Route path="/explore" element={<Explore />} />

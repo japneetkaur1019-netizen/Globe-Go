@@ -505,6 +505,8 @@
   "reelDestinations": [
     {
       "id": "santorini",
+      "theme": "beach",
+      "exploreQuery": "Santorini",
       "latitude": 36.3932,
       "longitude": 25.4615,
       "title": "Santorini, Greece",
@@ -514,6 +516,8 @@
     },
     {
       "id": "istanbul",
+      "theme": "city",
+      "exploreQuery": "Istanbul",
       "latitude": 41.0082,
       "longitude": 28.9784,
       "title": "Istanbul, Turkey",
@@ -523,6 +527,8 @@
     },
     {
       "id": "chiangmai",
+      "theme": "city",
+      "exploreQuery": "Chiang Mai",
       "latitude": 18.7883,
       "longitude": 98.9853,
       "title": "Chiang Mai, Thailand",
@@ -532,6 +538,8 @@
     },
     {
       "id": "norway",
+      "theme": "winter",
+      "exploreQuery": "Lofoten Islands",
       "latitude": 68.209,
       "longitude": 13.61,
       "title": "Lofoten Islands, Norway",
@@ -541,6 +549,8 @@
     },
     {
       "id": "newyork",
+      "theme": "city",
+      "exploreQuery": "New York",
       "latitude": 40.7128,
       "longitude": -74.006,
       "title": "New York City, USA",
@@ -550,6 +560,8 @@
     },
     {
       "id": "kyoto",
+      "theme": "city",
+      "exploreQuery": "Kyoto",
       "latitude": 35.0116,
       "longitude": 135.7681,
       "title": "Kyoto, Japan",
@@ -559,6 +571,8 @@
     },
     {
       "id": "swissalps",
+      "theme": "winter",
+      "exploreQuery": "Zermatt",
       "latitude": 46.0207,
       "longitude": 7.7491,
       "title": "Zermatt, Switzerland",
@@ -568,6 +582,8 @@
     },
     {
       "id": "bali",
+      "theme": "beach",
+      "exploreQuery": "Uluwatu",
       "latitude": -8.8291,
       "longitude": 115.0849,
       "title": "Uluwatu, Bali",

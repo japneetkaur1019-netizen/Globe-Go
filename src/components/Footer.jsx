@@ -3,16 +3,6 @@ import { Compass, ShieldCheck, Award, Smartphone } from 'lucide-react';
 
 const FOOTER_COLUMNS = [
   {
-    title: 'Company',
-    links: [
-      { label: 'About GlobeGo', to: '/' },
-      { label: 'Explore Destinations', to: '/explore' },
-      { label: 'Careers & Team', to: '/' },
-      { label: 'Investor Relations', to: '/' },
-      { label: 'Press & Newsroom', to: '/' },
-    ],
-  },
-  {
     title: 'Explore & Plan',
     links: [
       { label: 'Flight Search & Booking', to: '/flights' },
@@ -23,27 +13,8 @@ const FOOTER_COLUMNS = [
       { label: 'Rewards & Stats', to: '/stats' },
     ],
   },
-  {
-    title: 'Policies & Legal',
-    links: [
-      { label: 'Privacy Policy', to: '/' },
-      { label: 'Terms & Conditions', to: '/' },
-      { label: 'Cookie Preferences', to: '/' },
-      { label: 'Accessibility Statement', to: '/' },
-      { label: 'Your Privacy Choices', to: '/' },
-    ],
-  },
-  {
-    title: 'Help & Support',
-    links: [
-      { label: 'Customer Support 24/7', to: '/dashboard' },
-      { label: 'Cancel or Change Trip', to: '/dashboard' },
-      { label: 'Member Rewards FAQs', to: '/stats' },
-      { label: 'List Your Property', to: '/' },
-      { label: 'Trust & Safety Guidelines', to: '/' },
-    ],
-  },
 ];
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
   return (
@@ -56,21 +27,21 @@ export default function Footer() {
             </div>
             <div>
               <div style={{ color: '#ffffff', fontWeight: 800, fontSize: '1.25rem' }}>GlobeGo Group</div>
-              <div style={{ color: '#94a3b8', fontSize: '0.82rem' }}>Next-generation AI travel portal & itinerary planning engine</div>
+              <div style={{ color: '#94a3b8', fontSize: '0.82rem' }}>Flights, destinations and group travel</div>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e2e8f0', fontSize: '0.85rem' }}>
               <ShieldCheck size={18} color="#ffc72c" />
-              <span>Verified Stays & Safe Bookings</span>
+              <span>Explore sample stays</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e2e8f0', fontSize: '0.85rem' }}>
               <Award size={18} color="#ffc72c" />
-              <span>Member Price Guarantee</span>
+              <span>View sample member prices</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e2e8f0', fontSize: '0.85rem' }}>
               <Smartphone size={18} color="#ffc72c" />
-              <span>Instant AI Mobile Itineraries</span>
+              <span>Group trip planning</span>
             </div>
           </div>
         </div>
@@ -91,7 +62,7 @@ export default function Footer() {
         </div>
 
         <div className="footer-bottom-row">
-          <span>© {new Date().getFullYear()} GlobeGo Group</span>
+          <span>© {COPYRIGHT_YEAR} GlobeGo Group</span>
         </div>
       </div>
     </footer>

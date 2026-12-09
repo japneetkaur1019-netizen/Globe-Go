@@ -2,7 +2,7 @@
 
 import { createServer } from 'http';
 import { readFile } from 'fs/promises';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, join } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -121,7 +121,7 @@ function toFlight(offer, origin, destination, passengerCount) {
   };
 }
 
-async function searchDuffelFlights(search) {
+export async function searchDuffelFlights(search) {
   const token = process.env.DUFFEL_ACCESS_TOKEN;
   if (!token) {
     return { source: 'demo', message: 'Live flight search is not configured. Add DUFFEL_ACCESS_TOKEN to .env to enable it.', data: [] };
@@ -176,25 +176,31 @@ async function searchDuffelFlights(search) {
   };
 }
 
-createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204).end();
-    return;
-  }
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (req.method === 'POST' && url.pathname === '/api/flights/search') {
-    try {
-      const result = await searchDuffelFlights(await readRequestBody(req));
-      sendJson(res, 200, result);
-    } catch (error) {
-      sendJson(res, error.status || 502, { error: error.message || 'Flight search failed.' });
+function startServer() {
+  return createServer(async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end();
+      return;
     }
-    return;
-  }
-  sendJson(res, 404, { error: 'Not found' });
-}).listen(PORT, () => {
-  console.log(`Flight API listening on http://localhost:${PORT}`);
-});
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    if (req.method === 'POST' && url.pathname === '/api/flights/search') {
+      try {
+        const result = await searchDuffelFlights(await readRequestBody(req));
+        sendJson(res, 200, result);
+      } catch (error) {
+        sendJson(res, error.status || 502, { error: error.message || 'Flight search failed.' });
+      }
+      return;
+    }
+    sendJson(res, 404, { error: 'Not found' });
+  }).listen(PORT, () => {
+    console.log(`Flight API listening on http://localhost:${PORT}`);
+  });
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  startServer();
+}

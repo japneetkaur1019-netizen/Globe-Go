@@ -38,3 +38,44 @@ export function validateSearch(values, today = localDate()) {
   }
   return errors;
 }
+
+export function getPortalSearchFields(savedValues) {
+  const defaults = defaultSearchValues();
+  const values = { ...defaults, ...savedValues };
+  const savedDates = parseDates(values.dates);
+  const dates = savedDates?.startDate >= localDate() ? savedDates : parseDates(defaults.dates);
+  const party = parseTravelers(values.travelers) || parseTravelers(defaults.travelers);
+  return {
+    whereTo: values.whereTo,
+    ...dates,
+    guests: String(party.guests),
+    rooms: String(party.rooms),
+    addFlight: values.addFlight,
+    addCar: values.addCar,
+  };
+}
+
+export function serializePortalSearch(fields) {
+  const { whereTo, startDate, endDate, guests, rooms, addFlight, addCar } = fields;
+  return {
+    whereTo, dates: `${startDate} to ${endDate}`,
+    travelers: `${guests} travelers, ${rooms} rooms`, addFlight, addCar,
+  };
+}
+
+export function validatePortalSearch(fields, today = localDate()) {
+  const errors = validateSearch(serializePortalSearch(fields), today);
+  const result = {};
+  if (errors.whereTo) result.whereTo = errors.whereTo;
+  if (!fields.startDate || fields.startDate < today) {
+    result.startDate = 'Choose today or a future start date.';
+  } else if (errors.dates) {
+    result.endDate = 'Choose a valid end date after the start date.';
+  }
+  if (!/^[1-9]$/.test(fields.guests)) {
+    result.guests = 'Choose 1–9 travelers.';
+  } else if (errors.travelers) {
+    result.rooms = 'Choose at least one room, up to the number of travelers.';
+  }
+  return result;
+}

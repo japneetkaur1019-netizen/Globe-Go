@@ -5,8 +5,8 @@ import { useWishlist } from '../context/WishlistContext.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { useForm } from '../hooks/useForm.js';
 import SearchField from '../components/SearchField.jsx';
-import { defaultSearchValues, validateSearch, parseDates, parseTravelers } from '../utils/searchValidation.js';
-import { useNavigate } from 'react-router-dom';
+import { getPortalSearchFields, localDate, serializePortalSearch, validatePortalSearch } from '../utils/searchValidation.js';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Plane,
   MapPin,
@@ -15,9 +15,7 @@ import {
   Search,
   Tag,
   Heart,
-  ShieldCheck,
   Star,
-  Check,
   ChevronRight,
   ArrowRight,
   Play,
@@ -27,6 +25,9 @@ import DynamicHeroReel from '../components/DynamicHeroReel.jsx';
 import SearchTabIcon from '../components/SearchTabIcon.jsx';
 import homeData from '../data/db.json';
 import destinations from '../data/destination.js';
+import WeekendDeals from '../components/WeekendDeals.jsx';
+import { suggestDestinations } from '../utils/portalFilters.js';
+import './Home.css';
 
 // Static home-page content comes from a single JSON data file.
 const {
@@ -51,11 +52,12 @@ export default function Home() {
   const { showToast } = useApp();
   const [selectedPackageCity, setSelectedPackageCity] = useState('Bangkok');
   const [selectedStyle, setSelectedStyle] = useState('beach');
-  const form = useForm(lastSearch?.formValues || defaultSearchValues(), validateSearch, (values) => {
+  const form = useForm(() => getPortalSearchFields(lastSearch?.formValues), (fields) => validatePortalSearch(fields), (values) => {
     const search = {
       service: activeSearchTab, destination: values.whereTo.trim(),
-      ...parseDates(values.dates), ...parseTravelers(values.travelers),
-      addFlight: values.addFlight, addCar: values.addCar, formValues: { ...values },
+      startDate: values.startDate, endDate: values.endDate,
+      guests: Number(values.guests), rooms: Number(values.rooms),
+      addFlight: values.addFlight, addCar: values.addCar, formValues: serializePortalSearch(values),
     };
     dispatch(searchSubmitted(search));
     if (activeSearchTab === 'flights' || values.addFlight) {
@@ -64,6 +66,7 @@ export default function Home() {
       navigate('/explore?' + new URLSearchParams({ q: search.destination, service: search.service }));
     }
   });
+  const suggestions = suggestDestinations(destinations, form.values.whereTo);
   const toggleWishlist = (deal) => {
     if (isInWishlist(deal.id)) {
       removeFromWishlist(deal.id);
@@ -94,13 +97,13 @@ export default function Home() {
           <div className="expedia-hero-content">
             <h1 className="expedia-hero-title">The one place you go to go places</h1>
             <p className="expedia-hero-subtitle">
-              Plan flights, luxury stays, vacation rentals and AI-optimized daily itineraries in seconds.
+              Search for flights, discover destinations and save stays for your next trip.
             </p>
           </div>
 
           <div className="search-widget-container">
             <div className="search-widget-card">
-              <div className="search-widget-tabs">
+              <div className="search-widget-tabs" role="group" aria-label="Travel service">
                 {SEARCH_TABS.map((t) => (
                   <button
                     key={t.id}
@@ -115,23 +118,29 @@ export default function Home() {
                 ))}
               </div>
 
-              <form onSubmit={form.handleSubmit} noValidate>
-                <div className="search-inputs-grid">
+              <form aria-label="Travel search" onSubmit={form.handleSubmit} noValidate>
+                <div className="search-inputs-grid portal-search-grid">
                   <SearchField name="whereTo" label="Where to?"
                     icon={<MapPin size={20} className="search-input-icon" />}
                     value={form.values.whereTo} error={form.errors.whereTo}
                     onChange={form.handleChange} onBlur={form.handleBlur}
+                    suggestions={suggestions}
+                    hint={form.values.whereTo.trim() && !suggestions.length ? 'No catalogue suggestions. You can still search.' : ''}
                     placeholder="Destination, city or resort (e.g. Japan, Bali, Paris)" />
-                  <SearchField name="dates" label="Dates"
+                  <SearchField name="startDate" label="Start date" type="date" min={localDate()}
                     icon={<Calendar size={20} className="search-input-icon" />}
-                    value={form.values.dates} error={form.errors.dates}
-                    onChange={form.handleChange} onBlur={form.handleBlur}
-                    placeholder="YYYY-MM-DD to YYYY-MM-DD" title="Travel dates: YYYY-MM-DD to YYYY-MM-DD" />
-                  <SearchField name="travelers" label="Travelers"
+                    value={form.values.startDate} error={form.errors.startDate}
+                    onChange={form.handleChange} onBlur={form.handleBlur} />
+                  <SearchField name="endDate" label="End date" type="date" min={form.values.startDate || localDate()}
+                    value={form.values.endDate} error={form.errors.endDate}
+                    onChange={form.handleChange} onBlur={form.handleBlur} />
+                  <SearchField name="guests" label="Travelers" type="number" min={1} max={9}
                     icon={<Users size={20} className="search-input-icon" />}
-                    value={form.values.travelers} error={form.errors.travelers}
-                    onChange={form.handleChange} onBlur={form.handleBlur}
-                    placeholder="2 travelers, 1 room" title="Example: 2 travelers, 1 room (up to 9 travelers)" />
+                    value={form.values.guests} error={form.errors.guests}
+                    onChange={form.handleChange} onBlur={form.handleBlur} />
+                  <SearchField name="rooms" label="Rooms" type="number" min={1} max={form.values.guests || 9}
+                    value={form.values.rooms} error={form.errors.rooms}
+                    onChange={form.handleChange} onBlur={form.handleBlur} />
 
                   <button type="submit" className="search-submit-btn">
                     <Search size={18} />
@@ -158,7 +167,13 @@ export default function Home() {
                     />
                     <span>Add a car</span>
                   </label>
+                  <Link to="/wishlist">Open wishlist</Link>
                 </div>
+                <p className="portal-search-note">
+                  {activeSearchTab === 'flights' || form.values.addFlight
+                    ? 'Continue to flight search with your destination, dates and traveler count.'
+                    : 'Continue to Explore to browse destinations in the demo catalogue.'}
+                </p>
               </form>
             </div>
           </div>
@@ -175,9 +190,9 @@ export default function Home() {
               <Tag size={24} />
             </div>
             <div>
-              <h2 className="discount-promo-title">Save 30% or more off hotels</h2>
+              <h2 className="discount-promo-title">Find inspiration for your next stay</h2>
               <p className="discount-promo-sub">
-                Save on the long weekend ahead. Find exclusive member deals on select stays worldwide.
+                Browse destinations and sample weekend offers.
               </p>
             </div>
           </div>
@@ -217,8 +232,7 @@ export default function Home() {
                   style={{ cursor: 'pointer' }}
                   onClick={() => navigate('/flights', { state: { prefillDestination: dest.name } })}
                 >
-                  <img
-                    src={`${dest.image}?auto=format&fit=crop&w=600&q=75`}
+                  <img loading="lazy" decoding="async" src={`${dest.image}?auto=format&fit=crop&w=600&q=75`}
                     alt={dest.name}
                     className="hotel-card-img"
                   />
@@ -275,76 +289,7 @@ export default function Home() {
         {/* ==========================================================================
             LAST-MINUTE WEEKEND DEALS
             ========================================================================== */}
-        <section style={{ marginBottom: 56 }}>
-          <div className="section-header-row">
-            <div>
-              <h2 className="section-main-title">Last-minute weekend deals</h2>
-              <p className="section-main-sub">Minimum 20% off deals for your next weekend getaway!</p>
-            </div>
-            <button
-              type="button"
-              className="section-action-btn"
-              onClick={() => navigate('/explore')}
-            >
-              <span>See all deals</span>
-              <ChevronRight size={16} />
-            </button>
-          </div>
-
-          <div className="hotel-deals-grid">
-            {WEEKEND_DEALS.map((deal) => (
-              <div className="hotel-deal-card" key={deal.id}>
-                <div className="hotel-card-image-wrap">
-                  <img src={deal.image} alt={deal.name} className="hotel-card-img" />
-                  {deal.vipAccess && (
-                    <div className="hotel-vip-badge">
-                      <ShieldCheck size={12} style={{ display: 'inline', marginRight: 3, verticalAlign: 'middle' }} />
-                      VIP Access
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    className={`hotel-wishlist-btn${isInWishlist(deal.id) ? ' active' : ''}`}
-                    onClick={() => toggleWishlist(deal)}
-                    aria-pressed={isInWishlist(deal.id)}
-                    aria-label={isInWishlist(deal.id) ? `Remove ${deal.name} from wishlist` : `Save ${deal.name} to wishlist`}
-                  >
-                    <Heart size={16} fill={isInWishlist(deal.id) ? '#e11d48' : 'none'} />
-                  </button>
-                </div>
-
-                <div className="hotel-card-body">
-                  <h3 className="hotel-card-title">{deal.name}</h3>
-                  <div className="hotel-card-location">{deal.city}</div>
-
-                  <div className="hotel-rating-row">
-                    <span className="score-badge">{deal.rating}</span>
-                    <span className="score-label">{deal.ratingLabel}</span>
-                    <span className="score-reviews">({deal.reviews} reviews)</span>
-                  </div>
-
-                  {deal.memberPrice && (
-                    <div className="member-discount-pill">
-                      <Star size={11} fill="#ffffff" />
-                      Member Price available
-                    </div>
-                  )}
-
-                  <div className="hotel-price-box">
-                    <div className="nightly-rate">{formatINR(deal.nightlyRate)} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--ink-500)' }}>nightly</span></div>
-                    <div className="total-rate-row">
-                      <span>{formatINR(deal.totalRate)} total</span>
-                      <span className="original-price-strike">{formatINR(deal.originalTotal)}</span>
-                    </div>
-                    <div className="taxes-note">
-                      <Check size={11} /> Total with taxes and fees
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <WeekendDeals deals={WEEKEND_DEALS} isInWishlist={isInWishlist} toggleWishlist={toggleWishlist} />
 
         {/* ==========================================================================
             VACATION RENTALS
@@ -359,16 +304,15 @@ export default function Home() {
 
           <div className="vacation-rentals-grid">
             {VACATION_RENTALS.map((rental) => (
-              <div
+              <article
                 className="rental-type-card"
                 key={rental.title}
-                onClick={() => navigate('/flights', { state: { prefillDestination: rental.title } })}
               >
-                <img src={rental.image} alt={rental.title} className="rental-type-img" />
+                <img loading="lazy" decoding="async" src={rental.image} alt={rental.title} className="rental-type-img" />
                 <div className="rental-type-overlay">
                   <h3 className="rental-type-title">{rental.title}</h3>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </section>
@@ -380,7 +324,7 @@ export default function Home() {
           <div className="section-header-row">
             <div>
               <h2 className="section-main-title">Easy packages, unforgettable places</h2>
-              <p className="section-main-sub">Flight + Hotel bundles designed for seamless booking.</p>
+              <p className="section-main-sub">Sample flight and hotel bundles. Select a city to see example prices.</p>
             </div>
           </div>
 
@@ -390,6 +334,7 @@ export default function Home() {
                 key={city}
                 type="button"
                 className={`pill-tab-item${selectedPackageCity === city ? ' active' : ''}`}
+                aria-pressed={selectedPackageCity === city}
                 onClick={() => setSelectedPackageCity(city)}
               >
                 {city}
@@ -399,14 +344,15 @@ export default function Home() {
 
           <div className="package-cards-grid">
             {(PACKAGE_DEALS[selectedPackageCity] || PACKAGE_DEALS.Bangkok).map((pkg) => (
-              <div
+              <Link
                 className="package-deal-card"
                 key={pkg.name}
-                onClick={() => navigate('/flights', { state: { prefillDestination: selectedPackageCity } })}
-                style={{ cursor: 'pointer' }}
+                to="/flights"
+                state={{ prefillDestination: selectedPackageCity }}
+                aria-label={`Search flights for ${pkg.name} in ${selectedPackageCity}`}
               >
                 <div className="package-img-wrap">
-                  <img src={pkg.image} alt={pkg.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img loading="lazy" decoding="async" src={pkg.image} alt={pkg.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <div className="package-badge">
                     <Plane size={12} />
                     Flight Included
@@ -427,7 +373,7 @@ export default function Home() {
                     </span>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>
@@ -439,7 +385,7 @@ export default function Home() {
           <div className="section-header-row">
             <div>
               <h2 className="section-main-title">Stays for every travel style</h2>
-              <p className="section-main-sub">Average prices based on current calendar month.</p>
+              <p className="section-main-sub">Example nightly prices from the demo catalogue.</p>
             </div>
           </div>
 
@@ -449,6 +395,7 @@ export default function Home() {
                 key={st.id}
                 type="button"
                 className={`pill-tab-item${selectedStyle === st.id ? ' active' : ''}`}
+                aria-pressed={selectedStyle === st.id}
                 onClick={() => setSelectedStyle(st.id)}
               >
                 {st.label}
@@ -458,13 +405,13 @@ export default function Home() {
 
           <div className="travel-style-grid">
             {(STYLE_CARDS[selectedStyle] || STYLE_CARDS.beach).map((sc) => (
-              <div
+              <Link
                 className="travel-style-card"
                 key={sc.title}
-                onClick={() => navigate('/explore')}
+                to="/explore"
               >
                 <div className="style-card-img-wrap">
-                  <img src={sc.image} alt={sc.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img loading="lazy" decoding="async" src={sc.image} alt={sc.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <div className="style-badge-tag">{sc.tag}</div>
                 </div>
 
@@ -479,7 +426,7 @@ export default function Home() {
                     {formatINR(sc.price)} <span style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--ink-500)' }}>avg per night</span>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>
@@ -489,8 +436,7 @@ export default function Home() {
             ========================================================================== */}
         <div className="rewards-promo-card">
           <div className="rewards-image-pane">
-            <img
-              src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=80"
+            <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=80"
               alt="Yacht ocean relaxation"
             />
             <div className="credit-card-overlay">
@@ -560,7 +506,7 @@ export default function Home() {
                 Drive demand like our hotel partners
               </h3>
               <p style={{ color: 'var(--ink-700)', fontSize: '0.94rem', lineHeight: 1.5, marginBottom: 20 }}>
-                Hear how GlobeGo Group helps Edwardian Hotels London reach higher-value travelers across our global AI-driven marketplace from Commercial Director Hasnain Alloo.
+                Hear how GlobeGo Group helps Edwardian Hotels London reach higher-value travelers across our travel marketplace from Commercial Director Hasnain Alloo.
               </p>
               <div>
                 <button
@@ -575,8 +521,7 @@ export default function Home() {
             </div>
 
             <div className="partner-story-img-wrap">
-              <img
-                src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80"
+              <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80"
                 alt="Hotel Commercial Director"
               />
               <div className="video-play-badge">

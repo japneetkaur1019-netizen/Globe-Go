@@ -10,6 +10,7 @@ export async function getCurrentWeather({ latitude, longitude }, { signal, fetch
   });
   if (!response.ok) throw new Error(`Weather service returned HTTP ${response.status}.`);
   const data = await response.json();
+  if (data.current && data.current.temperature_2m === null) return null;
   if (!Number.isFinite(data.current?.temperature_2m) || typeof data.current?.time !== 'string') {
     throw new Error('Weather service returned invalid data.');
   }

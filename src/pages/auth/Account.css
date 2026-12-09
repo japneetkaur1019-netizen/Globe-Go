@@ -1,0 +1,46 @@
+.account-page {
+  width: min(100% - 32px, 440px);
+  margin: 48px auto;
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+}
+
+.account-page h1 {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  margin: 0 0 8px;
+}
+
+.account-page a {
+  color: var(--expedia-blue);
+  text-decoration: underline;
+}
+
+.account-form,
+.account-form label {
+  display: grid;
+  gap: 8px;
+}
+
+.account-form {
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.account-form label {
+  font-weight: 600;
+}
+
+.account-form input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.account-error {
+  color: var(--danger, #b91c1c);
+  margin: 0;
+}

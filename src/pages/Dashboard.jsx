@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Plane,
@@ -48,6 +48,7 @@ export default function Dashboard() {
   });
   const [newGoalInput, setNewGoalInput] = useState('');
   const [goalError, setGoalError] = useState('');
+  const goalInputRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -63,8 +64,7 @@ export default function Dashboard() {
     );
   };
 
-  const removeGoal = (id, e) => {
-    e.stopPropagation();
+  const removeGoal = (id) => {
     setBucketList((prev) => prev.filter((item) => item.id !== id));
   };
 
@@ -73,6 +73,20 @@ export default function Dashboard() {
     const text = newGoalInput.trim();
     if (!text) {
       setGoalError('Please enter a travel goal.');
+      goalInputRef.current?.focus();
+      return;
+    }
+    if (text.length < 3) {
+      setGoalError('Travel goal must be at least 3 characters.');
+      goalInputRef.current?.focus();
+      return;
+    }
+    const isDuplicate = bucketList.some(
+      (item) => item.text.trim().toLowerCase() === text.toLowerCase()
+    );
+    if (isDuplicate) {
+      setGoalError('This travel goal is already in your bucket list.');
+      goalInputRef.current?.focus();
       return;
     }
     const item = {
@@ -86,8 +100,18 @@ export default function Dashboard() {
     setGoalError('');
   };
 
-  const upcomingTrips = savedTrips.filter((t) => t.status === 'upcoming');
-  const otherTrips = savedTrips.filter((t) => t.status !== 'upcoming');
+  const upcomingTrips = useMemo(
+    () => savedTrips.filter((t) => t.status === 'upcoming'),
+    [savedTrips]
+  );
+  const otherTrips = useMemo(
+    () => savedTrips.filter((t) => t.status !== 'upcoming'),
+    [savedTrips]
+  );
+  const doneGoalsCount = useMemo(
+    () => bucketList.filter((b) => b.done).length,
+    [bucketList]
+  );
 
   const quickStats = [
     { key: 'trips', icon: <Plane size={22} color="#006ce4" />, label: 'Planned Trips', value: stats.trips },
@@ -360,9 +384,10 @@ export default function Dashboard() {
                       </span>
                     )}
                     <button
+                      type="button"
                       onClick={() => removeFromWishlist(item.id)}
                       title="Remove from wishlist"
-                      aria-label="Remove item"
+                      aria-label={`Remove ${item.name || item.destination || 'stay'} from wishlist`}
                       style={{
                         background: 'none',
                         border: 'none',
@@ -412,7 +437,7 @@ export default function Dashboard() {
                   borderRadius: 999,
                 }}
               >
-                {bucketList.filter((b) => b.done).length}/{bucketList.length} Done
+                {doneGoalsCount}/{bucketList.length} Done
               </span>
             </div>
 
@@ -431,21 +456,37 @@ export default function Dashboard() {
               {bucketList.map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => toggleGoal(item.id)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: 8,
                     padding: '10px 12px',
                     background: item.done ? 'var(--pine-50, #f0fdf4)' : 'var(--pine-50, #f8fafc)',
                     border: `1px solid ${item.done ? '#bbf7d0' : 'var(--border-color)'}`,
                     borderRadius: 'var(--radius-md)',
-                    cursor: 'pointer',
                     userSelect: 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleGoal(item.id)}
+                    aria-pressed={item.done}
+                    aria-label={`${item.done ? 'Mark as not done' : 'Mark as done'}: ${item.text}`}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
                     {item.done ? (
                       <CheckSquare size={17} color="#16a34a" style={{ flexShrink: 0 }} />
                     ) : (
@@ -464,11 +505,12 @@ export default function Dashboard() {
                     >
                       {item.icon} {item.text}
                     </span>
-                  </div>
+                  </button>
                   <button
-                    onClick={(e) => removeGoal(item.id, e)}
+                    type="button"
+                    onClick={() => removeGoal(item.id)}
                     title="Delete goal"
-                    aria-label="Delete goal"
+                    aria-label={`Delete goal: ${item.text}`}
                     style={{
                       background: 'none',
                       border: 'none',
@@ -487,10 +529,14 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <form onSubmit={addGoal} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 'auto' }}>
+            <form onSubmit={addGoal} noValidate style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 'auto' }}>
               <input
+                ref={goalInputRef}
                 type="text"
                 placeholder="Add new dream destination or adventure..."
+                aria-label="New travel bucket list goal"
+                aria-invalid={Boolean(goalError)}
+                aria-describedby={goalError ? 'bucket-goal-error' : undefined}
                 value={newGoalInput}
                 onChange={(e) => {
                   setNewGoalInput(e.target.value);
@@ -516,7 +562,11 @@ export default function Dashboard() {
                 <Plus size={16} />
                 <span>Add</span>
               </button>
-              {goalError && <p className="bucket-goal-error" role="alert">{goalError}</p>}
+              {goalError && (
+                <p id="bucket-goal-error" className="bucket-goal-error" role="alert">
+                  {goalError}
+                </p>
+              )}
             </form>
           </div>
         </div>

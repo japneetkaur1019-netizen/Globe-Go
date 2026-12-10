@@ -96,7 +96,7 @@ export default function Dashboard() {
       key: 'wishlist',
       icon: <Heart size={22} color="#e11d48" />,
       label: 'Wishlist Stays',
-      value: wishlist.length > 0 ? wishlist.length : (stats.wishlist || 0),
+      value: wishlist.length,
     },
     { key: 'totalSpent', icon: <Wallet size={22} color="#107c41" />, label: 'Estimated Spend', value: stats.totalSpent, money: true },
   ];
@@ -162,7 +162,7 @@ export default function Dashboard() {
             }}
           >
             <Sparkles size={14} color="#38bdf8" />
-            <span>Expedia VIP Member</span>
+            <span>GlobeGo VIP Member</span>
           </div>
           <h1
             style={{
@@ -187,7 +187,7 @@ export default function Dashboard() {
               textShadow: '0 1px 4px rgba(0,0,0,0.3)',
             }}
           >
-            Track your upcoming AI-planned itineraries, saved destinations and loyalty stats.
+            Track your upcoming itineraries, saved destinations and loyalty stats.
           </p>
         </div>
       </header>
@@ -527,7 +527,7 @@ export default function Dashboard() {
         <div className="section-header-row">
           <div>
             <h2 className="section-main-title">Upcoming Itineraries</h2>
-            <p className="section-main-sub">Your active AI-generated travel itineraries ready for departure.</p>
+            <p className="section-main-sub">Your active travel itineraries ready for departure.</p>
           </div>
         </div>
 
@@ -550,9 +550,9 @@ export default function Dashboard() {
             </div>
             <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: 6 }}>No saved trips yet</h3>
             <p style={{ color: 'var(--ink-500)', fontSize: '0.92rem', maxWidth: 420, margin: '0 auto 20px' }}>
-              Use our AI travel planner to create your first customized day-by-day itinerary with verified hotel picks.
+              Explore destinations or build a day-by-day group itinerary to start planning your next getaway.
             </p>
-            <Link to="/ai-planner" className="btn btn-primary">
+            <Link to="/group/itinerary" className="btn btn-primary">
               <span>Plan a Trip</span>
               <ArrowRight size={16} />
             </Link>
@@ -613,8 +613,7 @@ export default function Dashboard() {
 
                   <div style={{ marginTop: 'auto', display: 'flex', gap: 10 }}>
                     <Link
-                      to="/ai-planner"
-                      state={{ initialQuery: `Plan a ${t.duration}-day trip to ${t.destination}` }}
+                      to="/group/itinerary"
                       className="btn btn-secondary btn-sm"
                       style={{ flex: 1 }}
                     >

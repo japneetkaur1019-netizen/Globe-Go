@@ -1,5 +1,6 @@
-import { Outlet, useLocation } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { Bookmark, Check } from "lucide-react";
+import "./FlightLayout.css";
 
 
 const STEPS = [
@@ -40,6 +41,9 @@ export default function FlightLayout() {
           })}
         </div>
       </div>
+      <nav className="flight-watchlist-nav" aria-label="Flight tools">
+        <Link to="/flights/watchlist"><Bookmark size={15} /> Saved flights & fare targets</Link>
+      </nav>
       <Outlet />
     </>
   );

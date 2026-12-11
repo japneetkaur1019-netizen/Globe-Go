@@ -3,69 +3,26 @@
    Matches SeatSelection.jsx exactly
    ========================================================================== */
 
-:root {
-  --primary: #2b52ba;
-  --primary-hover: #1e3f9a;
-  --primary-light: #e8f0fe;
-
-  --dark-navy: #0d1b2a;
-  --navy-blue: #123c68;
-
-  --text-dark: #1e293b;
-  --text-light: #64748b;
-  --text-muted: #94a3b8;
-
-  --bg-page: #f4f6f9;
-  --card-bg: #ffffff;
-
-  --border-color: #e2e8f0;
-  --border-light: #f1f5f9;
-
-  --success: #16803c;
-  --success-light: #eaf7ef;
-
-  --danger: #d13b3b;
-
-  --amber: #ffc72c;
-
-  --shadow-card:
-    0 10px 25px -5px rgba(0, 0, 0, 0.05),
-    0 8px 10px -6px rgba(0, 0, 0, 0.01);
-
-  --shadow-hover:
-    0 20px 30px -10px rgba(0, 0, 0, 0.08);
-
-  --radius-lg: 20px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
-  --radius-pill: 9999px;
-
-  --font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
+.seat-page {
+  --primary: var(--expedia-blue);
+  --primary-hover: var(--pine-700);
+  --primary-dark: var(--pine-700);
+  --primary-light: var(--pine-100);
+  --amber: var(--amber-500);
+  --dark-navy: var(--pine-900);
+  --navy-blue: var(--pine-800);
+  --text-dark: var(--ink-900);
+  --text-light: var(--ink-700);
+  --text-muted: var(--ink-500);
+  --bg-page: var(--cream);
+  --card-bg: var(--white);
+  --border-light: var(--card-border);
+  --danger-light: color-mix(in srgb, var(--danger) 10%, transparent);
+  --success-light: var(--success-bg);
+  --shadow-card: var(--shadow-sm);
+  --shadow-hover: var(--shadow-md);
+  --font-family: var(--font-body);
 }
-
-[data-theme="dark"] {
-  --bg-page: #060d17;
-  --card-bg: #101e33;
-  --text-dark: #f8fafc;
-  --text-light: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-color: #1e3352;
-  --border-light: #15253e;
-  --primary-light: rgba(43, 82, 186, 0.25);
-  --dark-navy: #040910;
-  --navy-blue: #0a1f3d;
-  --success-light: rgba(22, 128, 60, 0.2);
-  --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-  --shadow-hover: 0 20px 30px -10px rgba(0, 0, 0, 0.6);
-}
-
 
 /* ==========================================================================
    PAGE
@@ -256,9 +213,9 @@
   background:
     linear-gradient(
       135deg,
-      #0d1b2a 0%,
-      #123c68 48%,
-      #2b52ba 100%
+      var(--pine-900) 0%,
+      var(--pine-800) 48%,
+      var(--expedia-blue) 100%
     );
 
   box-shadow: var(--shadow-card);
@@ -615,8 +572,8 @@
   background:
     linear-gradient(
       135deg,
-      #0d1b2a,
-      #123c68
+      var(--pine-900),
+      var(--pine-800)
     );
 
   border-radius:

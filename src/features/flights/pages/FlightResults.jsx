@@ -11,102 +11,98 @@ import {
   ShieldCheck,
   Star,
   Calendar,
-  Users
+  Users,
+  Bookmark
 } from "lucide-react";
-import { getFlights } from "../../services/api";
-import { useFlightBooking } from "../../context/FlightBookingContext";
+import { getFlights } from "../services/api.js";
+import { useFlightBooking } from "../context/useFlightBooking.js";
+import { useFlightWatchlist } from "../hooks/useFlightWatchlist.js";
 import "./FlightResults.css";
 
-// Helper function to synthesize realistic scheduled flights if route not in static mock
-function generateDynamicFlights(originCode, destCode, cabin = "Economy") {
-  const airlines = [
-    { name: "IndiGo", code: "6E", base: 5400, rating: 4.3, duration: 135, stops: 0 },
-    { name: "Air India", code: "AI", base: 6200, rating: 4.5, duration: 140, stops: 0 },
-    { name: "Vistara", code: "UK", base: 6800, rating: 4.6, duration: 130, stops: 0 },
-    { name: "Akasa Air", code: "QP", base: 4900, rating: 4.2, duration: 145, stops: 0 },
-    { name: "Emirates", code: "EK", base: 19500, rating: 4.8, duration: 230, stops: 0 },
-    { name: "Singapore Airlines", code: "SQ", base: 22000, rating: 4.9, duration: 320, stops: 0 },
-  ];
+const DEPARTURE_WINDOWS = [
+  { value: "any", label: "Any time" },
+  { value: "morning", label: "Morning (5 am–noon)" },
+  { value: "afternoon", label: "Afternoon (noon–5 pm)" },
+  { value: "evening", label: "Evening (5–10 pm)" },
+  { value: "night", label: "Night (10 pm–5 am)" },
+];
 
-  const times = [
-    { dep: "06:15", arr: "08:35" },
-    { dep: "09:40", arr: "12:00" },
-    { dep: "13:10", arr: "15:35" },
-    { dep: "16:45", arr: "19:10" },
-    { dep: "20:30", arr: "22:50" },
-    { dep: "22:15", arr: "00:40" },
-  ];
-
-  return airlines.map((airline, idx) => {
-    const time = times[idx % times.length];
-    const flightNum = `${airline.code}-${Math.floor(200 + Math.random() * 700)}`;
-    const multiplier = cabin === "Business" ? 2.8 : cabin === "Premium Economy" ? 1.5 : cabin === "First" ? 4.5 : 1;
-    const price = Math.round(airline.base * multiplier);
-
-    const hours = Math.floor(airline.duration / 60);
-    const mins = airline.duration % 60;
-
-    return {
-      id: `dyn_${originCode}_${destCode}_${idx}`,
-      airline: airline.name,
-      flightNumber: flightNum,
-      from: originCode,
-      to: destCode,
-      departure: time.dep,
-      arrival: time.arr,
-      duration: `${hours}h ${mins}m`,
-      durationMinutes: airline.duration,
-      stops: airline.stops,
-      price,
-      rating: airline.rating,
-      refundable: idx % 2 === 0,
-      meals: idx !== 3,
-    };
-  });
+function matchesDepartureWindow(flight, window) {
+  if (window === "any") return true;
+  const hour = Number(flight.departure?.slice(0, 2));
+  if (!Number.isFinite(hour)) return false;
+  if (window === "morning") return hour >= 5 && hour < 12;
+  if (window === "afternoon") return hour >= 12 && hour < 17;
+  if (window === "evening") return hour >= 17 && hour < 22;
+  return hour >= 22 || hour < 5;
 }
 
 export default function FlightResults() {
   const navigate = useNavigate();
   const { state, dispatch } = useFlightBooking();
+  const { savedFlights, isSaved, toggleSaved, refreshPrices } = useFlightWatchlist();
   const { search } = state;
 
   const [selectedAirlines, setSelectedAirlines] = useState([]);
   const [stops, setStops] = useState("all");
+  const [departureWindow, setDepartureWindow] = useState("any");
   const [sortBy, setSortBy] = useState("price");
-  const [maxPrice] = useState(100000);
+  const [maxPrice, setMaxPrice] = useState(100000);
+  const [compareIds, setCompareIds] = useState([]);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const maxPriceLimit = 100000;
 
   const hasSearch = Boolean(search?.origin && search?.destination);
+  const originCode = search?.origin?.code;
+  const destinationCode = search?.destination?.code;
+  const cabin = search?.cabin;
+  const [flightResponse, setFlightResponse] = useState(null);
+  const [requestAttempt, setRequestAttempt] = useState(0);
+  const requestKey = [
+    originCode,
+    destinationCode,
+    search?.departDate,
+    search?.returnDate,
+    search?.tripType,
+    search?.adults,
+    search?.children,
+    cabin,
+    requestAttempt,
+  ].join("|");
+  const currentResponse = flightResponse?.key === requestKey ? flightResponse : null;
 
-  // Flights come from the REST API (null = still loading)
-  const [apiFlights, setApiFlights] = useState(null);
-  const [dataSource, setDataSource] = useState("demo");
-  const [sourceMessage, setSourceMessage] = useState("");
+  const apiFlights = currentResponse?.data ?? null;
+  const dataSource = currentResponse?.source || "demo";
+  const sourceMessage = currentResponse?.message || "";
 
   useEffect(() => {
     if (!hasSearch) return undefined;
     let cancelled = false; // ignore a late response if the user leaves / searches again
-    setApiFlights(null);
 
-    getFlights(search).then(({ data, source, message }) => {
+    getFlights(search).then((response) => {
       if (!cancelled) {
-        setApiFlights(data);
-        setDataSource(source);
-        setSourceMessage(message);
+        setFlightResponse({ key: requestKey, ...response });
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [hasSearch, search?.origin?.code, search?.destination?.code, search?.departDate, search?.returnDate, search?.tripType, search?.adults, search?.children, search?.cabin]);
+  }, [hasSearch, requestKey, search]);
 
   // Find exact flights from dataset or synthesize
   const availableFlights = useMemo(() => {
     if (!hasSearch || apiFlights === null) return [];
-    if (apiFlights.length > 0) return apiFlights;
-    if (dataSource === "duffel") return [];
-    return generateDynamicFlights(search.origin.code, search.destination.code, search.cabin);
-  }, [hasSearch, apiFlights, dataSource, search?.origin?.code, search?.destination?.code, search?.cabin]);
+    return apiFlights;
+  }, [hasSearch, apiFlights]);
+
+  useEffect(() => {
+    refreshPrices(availableFlights, search);
+  }, [availableFlights, refreshPrices, search]);
+
+  const compareFlights = compareIds
+    .map((id) => availableFlights.find((flight) => flight.id === id))
+    .filter(Boolean);
 
   // All distinct airlines on this route
   const allAirlines = useMemo(() => {
@@ -119,7 +115,8 @@ export default function FlightResults() {
       const matchAirline = selectedAirlines.length === 0 || selectedAirlines.includes(flight.airline);
       const matchStops = stops === "all" || flight.stops === Number(stops);
       const matchPrice = flight.price <= maxPrice;
-      return matchAirline && matchStops && matchPrice;
+      const matchDepartureTime = matchesDepartureWindow(flight, departureWindow);
+      return matchAirline && matchStops && matchPrice && matchDepartureTime;
     });
 
     if (sortBy === "price") {
@@ -129,11 +126,11 @@ export default function FlightResults() {
     } else if (sortBy === "departure") {
       list.sort((a, b) => a.departure.localeCompare(b.departure));
     } else if (sortBy === "rating") {
-      list.sort((a, b) => b.rating - a.rating);
+      list.sort((a, b) => (Number.isFinite(b.rating) ? b.rating : -1) - (Number.isFinite(a.rating) ? a.rating : -1));
     }
 
     return list;
-  }, [availableFlights, selectedAirlines, stops, maxPrice, sortBy]);
+  }, [availableFlights, selectedAirlines, stops, maxPrice, departureWindow, sortBy]);
 
   const toggleAirline = (airline) => {
     if (selectedAirlines.includes(airline)) {
@@ -141,6 +138,16 @@ export default function FlightResults() {
     } else {
       setSelectedAirlines([...selectedAirlines, airline]);
     }
+  };
+
+  const toggleCompare = (flightId) => {
+    if (compareIds.includes(flightId)) {
+      const remaining = compareIds.filter((id) => id !== flightId);
+      setCompareIds(remaining);
+      if (remaining.length < 2) setComparisonOpen(false);
+      return;
+    }
+    if (compareIds.length < 3) setCompareIds([...compareIds, flightId]);
   };
 
   // Loading state while the REST request is running
@@ -188,10 +195,17 @@ export default function FlightResults() {
     <div className="results-page">
       <div className="results-container">
 
-        <div role="status" className="card" style={{ padding: "12px 16px", marginBottom: 16 }}>
+        <div role={dataSource === "unavailable" ? "alert" : "status"} className="card" style={{ padding: "12px 16px", marginBottom: 16 }}>
           {dataSource === "duffel"
             ? "Live flight offers from Duffel. Airline prices and availability can change."
-            : `Demo flight estimates${sourceMessage ? `: ${sourceMessage}` : ". Connect a Duffel test token in .env for live offers."}`}
+            : dataSource === "unavailable"
+              ? `Flight search service unavailable: ${sourceMessage || "Check that the API server is running."}`
+              : `Demo flight estimates${sourceMessage ? `: ${sourceMessage}` : ". Live availability requires a Duffel token."}`}
+          {dataSource === "unavailable" && (
+            <button type="button" className="btn btn-outline" onClick={() => setRequestAttempt((attempt) => attempt + 1)}>
+              Retry search
+            </button>
+          )}
         </div>
 
         {/* Search Route Summary Header */}
@@ -226,13 +240,15 @@ export default function FlightResults() {
           <aside className="results-filter-sidebar card">
             <div className="filter-header">
               <h3><Filter size={16} /> Filter Flights</h3>
-              {(selectedAirlines.length > 0 || stops !== "all") && (
+              {(selectedAirlines.length > 0 || stops !== "all" || maxPrice < maxPriceLimit || departureWindow !== "any") && (
                 <button
                   type="button"
                   className="reset-filters-link"
                   onClick={() => {
                     setSelectedAirlines([]);
                     setStops("all");
+                    setDepartureWindow("any");
+                    setMaxPrice(maxPriceLimit);
                   }}
                 >
                   Reset
@@ -274,6 +290,56 @@ export default function FlightResults() {
                   />
                   <span>1 Stop</span>
                 </label>
+                <label className="filter-radio-label">
+                  <input
+                    type="radio"
+                    name="stops"
+                    value="2"
+                    checked={stops === "2"}
+                    onChange={() => setStops("2")}
+                  />
+                  <span>2 Stops</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="filter-group filter-price-group">
+              <label className="filter-label" htmlFor="max-flight-price">Maximum price</label>
+              <div className="filter-price-value">₹{maxPrice.toLocaleString("en-IN")}</div>
+              <input
+                id="max-flight-price"
+                className="filter-price-range"
+                type="range"
+                min="0"
+                max={maxPriceLimit}
+                step="500"
+                value={maxPrice}
+                onChange={(event) => setMaxPrice(Number(event.target.value))}
+                aria-label="Maximum price per traveler"
+              />
+              <div className="filter-price-limits" aria-hidden="true">
+                <span>₹0</span><span>₹1,00,000+</span>
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <span className="filter-label">Departure time</span>
+              <div className="filter-options-stack">
+                {DEPARTURE_WINDOWS.map((window) => {
+                  const count = availableFlights.filter((flight) => matchesDepartureWindow(flight, window.value)).length;
+                  return (
+                    <label className="filter-radio-label" key={window.value}>
+                      <input
+                        type="radio"
+                        name="departure-time"
+                        value={window.value}
+                        checked={departureWindow === window.value}
+                        onChange={() => setDepartureWindow(window.value)}
+                      />
+                      <span>{window.label} ({count})</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
@@ -329,18 +395,26 @@ export default function FlightResults() {
             {filteredFlights.length === 0 ? (
               <div className="no-flights-found card">
                 <Plane size={36} className="text-muted" />
-                <h3>{dataSource === "duffel" ? "No live offers found" : "No flights match the current filters"}</h3>
-                <p>{dataSource === "duffel" ? (sourceMessage || "Try different dates or airports.") : "Try resetting the stops or airline filters on the left."}</p>
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => {
-                    setSelectedAirlines([]);
-                    setStops("all");
-                  }}
-                >
-                  Clear All Filters
-                </button>
+                <h3>{dataSource === "unavailable" ? "Could not load flight results" : dataSource === "duffel" ? "No live offers found" : "No flights match the current filters"}</h3>
+                <p>{dataSource === "unavailable" || dataSource === "duffel" ? (sourceMessage || "Try different dates or airports.") : "Try resetting the stops or airline filters on the left."}</p>
+                {dataSource === "unavailable" ? (
+                  <button type="button" className="btn btn-outline" onClick={() => setRequestAttempt((attempt) => attempt + 1)}>
+                    Retry search
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => {
+                      setSelectedAirlines([]);
+                      setStops("all");
+                      setDepartureWindow("any");
+                      setMaxPrice(maxPriceLimit);
+                    }}
+                  >
+                    Clear All Filters
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flights-cards-stack">
@@ -378,7 +452,7 @@ export default function FlightResults() {
                           <span className="track-dot"></span>
                         </div>
                         <span className="stops-sub-label">
-                          {flight.stops === 0 ? "Non-stop" : `${flight.stops} stop`}
+                          {flight.stops === 0 ? "Non-stop" : `${flight.stops} ${flight.stops === 1 ? "stop" : "stops"}`}
                         </span>
                       </div>
 
@@ -414,6 +488,24 @@ export default function FlightResults() {
 
                       <button
                         type="button"
+                        className="btn btn-secondary compare-flight-btn"
+                        onClick={() => toggleCompare(flight.id)}
+                        aria-pressed={compareIds.includes(flight.id)}
+                        disabled={!compareIds.includes(flight.id) && compareIds.length >= 3}
+                        title={!compareIds.includes(flight.id) && compareIds.length >= 3 ? "Compare up to three flights" : undefined}
+                      >
+                        {compareIds.includes(flight.id) ? "Remove compare" : "Compare"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary compare-flight-btn"
+                        onClick={() => toggleSaved(flight, search, dataSource)}
+                        aria-pressed={isSaved(flight, search)}
+                      >
+                        <Bookmark size={14} /> {isSaved(flight, search) ? "Saved fare" : "Track fare"}
+                      </button>
+                      <button
+                        type="button"
                         className="btn btn-primary select-flight-btn"
                         onClick={() => handleSelectFlight(flight)}
                       >
@@ -424,6 +516,89 @@ export default function FlightResults() {
                   </div>
                 ))}
               </div>
+            )}
+
+            {compareFlights.length > 0 && (
+              <section className="flight-comparison-panel" aria-labelledby="flight-comparison-title">
+                <div className="flight-comparison-header">
+                  <div>
+                    <h2 id="flight-comparison-title">Compare flights</h2>
+                    <p>{compareFlights.length} of 3 flights selected</p>
+                  </div>
+                  <div className="flight-comparison-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => setComparisonOpen((open) => !open)}
+                      disabled={compareFlights.length < 2}
+                      aria-expanded={comparisonOpen}
+                    >
+                      {comparisonOpen ? "Hide comparison" : "Compare selected"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setCompareIds([]);
+                        setComparisonOpen(false);
+                      }}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                {comparisonOpen && (
+                  <div className="flight-comparison-table-wrap">
+                    <table className="flight-comparison-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Details</th>
+                          {compareFlights.map((flight) => (
+                            <th scope="col" key={flight.id}>
+                              {flight.airline}<small>{flight.flightNumber}</small>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <th scope="row">Price per traveler</th>
+                          {compareFlights.map((flight) => (
+                            <td key={flight.id}>{new Intl.NumberFormat(undefined, { style: "currency", currency: flight.currency || "INR", maximumFractionDigits: 0 }).format(flight.price)}</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <th scope="row">Stops</th>
+                          {compareFlights.map((flight) => (
+                            <td key={flight.id}>{flight.stops === 0 ? "Non-stop" : `${flight.stops} ${flight.stops === 1 ? "stop" : "stops"}`}</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <th scope="row">Duration</th>
+                          {compareFlights.map((flight) => <td key={flight.id}>{flight.duration}</td>)}
+                        </tr>
+                        <tr>
+                          <th scope="row">Departure</th>
+                          {compareFlights.map((flight) => <td key={flight.id}>{flight.departure} ({flight.from})</td>)}
+                        </tr>
+                        <tr>
+                          <th scope="row">Refundable</th>
+                          {compareFlights.map((flight) => <td key={flight.id}>{flight.isLiveOffer ? "Check fare rules" : flight.refundable ? "Yes (demo)" : "No (demo)"}</td>)}
+                        </tr>
+                        <tr>
+                          <th scope="row">Choose</th>
+                          {compareFlights.map((flight) => (
+                            <td key={flight.id}>
+                              <button type="button" className="btn btn-primary btn-sm" onClick={() => handleSelectFlight(flight)}>Select</button>
+                            </td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             )}
 
           </div>

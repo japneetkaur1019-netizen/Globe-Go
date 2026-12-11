@@ -1,5 +1,4 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   CheckCircle,
   Plane,
@@ -14,12 +13,14 @@ import {
   MapPin,
   Clock
 } from "lucide-react";
-import { useFlightBooking } from "../../context/FlightBookingContext";
-import { useApp } from "../../context/AppContext";
+import { useFlightBooking } from "../context/useFlightBooking.js";
+import { useApp } from "../../../context/AppContext.jsx";
+import { getBookingReference } from "../utils/bookingReference.js";
 import "./BookingConfirmation.css";
 
 export default function BookingConfirmation() {
   const navigate = useNavigate();
+  const { reference } = useParams();
   const { state } = useFlightBooking();
   const { saveTrip, showToast } = useApp();
 
@@ -30,16 +31,14 @@ export default function BookingConfirmation() {
     seats
   } = state;
 
-  // Generate a demo booking reference
-  const bookingReference = useMemo(() => {
-    return (
-      "GG-" +
-      Math.random()
-        .toString(36)
-        .substring(2, 8)
-        .toUpperCase()
-    );
-  }, []);
+  // Stable demo reference for this itinerary, including across confirmation re-renders.
+  const bookingReference = state.booking?.reference || getBookingReference({
+    flightId: selectedFlight?.id,
+    departDate: search?.departDate,
+    passengerCount: passengers.length,
+  });
+
+  if (reference && reference !== bookingReference) return <Navigate to="/flights/confirmation" replace />;
 
   // Safety check
   if (!selectedFlight || !search?.origin || !search?.destination) {

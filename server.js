@@ -4,6 +4,7 @@ import { createServer } from 'http';
 import { readFile } from 'fs/promises';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, join } from 'path';
+import { createDemoFlights } from './src/features/flights/data/demoFlights.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -56,8 +57,10 @@ function readRequestBody(req) {
   });
 }
 
-function validDate(value) {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+export function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function isoDurationMinutes(value = '') {
@@ -123,10 +126,6 @@ function toFlight(offer, origin, destination, passengerCount) {
 
 export async function searchDuffelFlights(search) {
   const token = process.env.DUFFEL_ACCESS_TOKEN;
-  if (!token) {
-    return { source: 'demo', message: 'Live flight search is not configured. Add DUFFEL_ACCESS_TOKEN to .env to enable it.', data: [] };
-  }
-
   const origin = String(search.origin || '').toUpperCase();
   const destination = String(search.destination || '').toUpperCase();
   const adults = Number(search.adults || 1);
@@ -137,8 +136,22 @@ export async function searchDuffelFlights(search) {
   if (!validDate(search.departDate) || (search.returnDate && !validDate(search.returnDate))) {
     throw Object.assign(new Error('Choose valid departure and return dates.'), { status: 400 });
   }
+  if (search.departDate < new Date().toISOString().slice(0, 10)) {
+    throw Object.assign(new Error('Departure date cannot be in the past.'), { status: 400 });
+  }
+  if (search.returnDate && search.returnDate < search.departDate) {
+    throw Object.assign(new Error('Return date must be on or after departure date.'), { status: 400 });
+  }
   if (!Number.isInteger(adults) || adults < 1 || adults > 9 || !Number.isInteger(children) || children < 0 || adults + children > 9) {
     throw Object.assign(new Error('Duffel searches support 1–9 passengers per request.'), { status: 400 });
+  }
+
+  if (!token) {
+    return {
+      source: 'demo',
+      message: 'Showing sample offers from the local REST API. A Duffel token is only needed for live availability.',
+      data: createDemoFlights({ origin, destination, cabin: search.cabin, returnDate: search.returnDate || '' }),
+    };
   }
 
   const slices = [{ origin, destination, departure_date: search.departDate }];

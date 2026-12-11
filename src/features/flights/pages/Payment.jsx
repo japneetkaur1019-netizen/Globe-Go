@@ -11,9 +11,11 @@ import {
   Plane,
   Check,
 } from "lucide-react";
-import { useFlightBooking } from "../../context/FlightBookingContext";
-import { useFormValidation } from "../../hooks/useFormValidation";
-import FieldError from "../../components/FieldError.jsx";
+import { useFlightBooking } from "../context/useFlightBooking.js";
+import { useFormValidation } from "../../../hooks/useFormValidation.js";
+import FieldError from "../../../components/FieldError.jsx";
+import { getBookingReference } from "../utils/bookingReference.js";
+import { CARD_RULES as VALIDATED_CARD_RULES, UPI_RULES as VALIDATED_UPI_RULES, passesLuhn } from "../utils/paymentValidation.js";
 import "./Payment.css";
 
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -28,32 +30,27 @@ const CARD_RULES = {
   cardNumber: (v) => {
     const digits = v.replace(/\s/g, "");
     if (!digits) return "Card number is required.";
-    if (digits.length < 15) return "Enter a valid 15 or 16-digit card number.";
+    if (!passesLuhn(digits)) return "Enter a valid 15 or 16-digit card number.";
     return "";
   },
   expiry: (v) => {
     if (!v) return "Expiry date is required.";
     if (!v.includes("/") || v.length < 5) return "Enter expiry as MM/YY.";
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(v)) return "Enter expiry as MM/YY.";
     const [mm, yy] = v.split("/").map(Number);
     if (mm < 1 || mm > 12) return "Invalid month (01â€“12).";
     const now = new Date();
     const exp = new Date(2000 + yy, mm - 1);
-    if (exp <= now) return "Card has expired.";
+    if (exp.getFullYear() < now.getFullYear() || (exp.getFullYear() === now.getFullYear() && exp.getMonth() + 1 < now.getMonth() + 1)) return "Card has expired.";
     return "";
   },
   cvv: (v) => {
-    if (!v) return "CVV is required.";
-    if (v.length < 3) return "Enter a 3 or 4-digit CVV.";
-    return "";
+    return VALIDATED_CARD_RULES.cvv(v);
   },
 };
 
 const UPI_RULES = {
-  upiId: (v) => {
-    if (!v.trim()) return "UPI ID is required.";
-    if (!v.includes("@")) return "Enter a valid UPI ID (e.g. name@upi).";
-    return "";
-  },
+  upiId: (v) => VALIDATED_UPI_RULES.upiId(v),
 };
 
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -74,6 +71,8 @@ export default function Payment() {
 
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [processing,    setProcessing]    = useState(false);
+  const [selectedBank, setSelectedBank] = useState("");
+  const [bankError, setBankError] = useState("");
   const paymentTimer = useRef(null);
   useEffect(() => () => clearTimeout(paymentTimer.current), []);
 
@@ -155,20 +154,25 @@ export default function Payment() {
     let isValid = false;
     if (paymentMethod === "card")       isValid = card.validate();
     else if (paymentMethod === "upi")   isValid = upi.validate();
-    else if (paymentMethod === "netbanking") isValid = true; // bank redirect
+    else if (paymentMethod === "netbanking") {
+      isValid = Boolean(selectedBank);
+      setBankError(isValid ? "" : "Choose a bank to continue.");
+    }
 
     if (!isValid) return;
 
     setProcessing(true);
     dispatch({
       type: "SET_PAYMENT",
-      payload: { method: paymentMethod, cardName: card.values.cardName, totalAmount: total, status: "processing", flightId: selectedFlight.id },
+      payload: { method: paymentMethod, bankName: paymentMethod === "netbanking" ? selectedBank : "", cardName: card.values.cardName, totalAmount: total, status: "processing", flightId: selectedFlight.id },
     });
 
     paymentTimer.current = setTimeout(() => {
       dispatch({ type: "SET_PAYMENT", payload: { status: "completed", flightId: selectedFlight.id } });
+      const reference = getBookingReference({ flightId: selectedFlight.id, departDate: search.departDate, passengerCount: passengers.length });
+      dispatch({ type: "SET_BOOKING", payload: { reference, flightId: selectedFlight.id, status: "confirmed" } });
       setProcessing(false);
-      navigate("/flights/confirmation");
+      navigate(`/flights/confirmation/${reference}`);
     }, 1200);
   };
 
@@ -217,7 +221,8 @@ export default function Payment() {
                     key={id}
                     type="button"
                     className={`method-tab-btn${paymentMethod === id ? " active" : ""}`}
-                    onClick={() => setPaymentMethod(id)}
+                    aria-pressed={paymentMethod === id}
+                    onClick={() => { setPaymentMethod(id); setBankError(""); }}
                   >
                     {icon}<span>{label}</span>
                   </button>
@@ -373,11 +378,12 @@ export default function Payment() {
               <form onSubmit={handlePaymentSubmit} className="payment-card-form card" noValidate>
                 <div className="netbanking-grid">
                   {BANKS.map((b) => (
-                    <button key={b} type="button" className="bank-pill-btn">
+                    <button key={b} type="button" className={`bank-pill-btn${selectedBank === b ? " selected" : ""}`} aria-pressed={selectedBank === b} onClick={() => { setSelectedBank(b); setBankError(""); }}>
                       <Building2 size={16} /><span>{b}</span>
                     </button>
                   ))}
                 </div>
+                {bankError && <p className="field-error" role="alert">{bankError}</p>}
                 <div className="payment-actions-row" style={{ marginTop: 24 }}>
                   <button type="button" className="btn btn-outline" onClick={() => navigate("/flights/seats")} disabled={processing}>
                     <ArrowLeft size={16} /> Back

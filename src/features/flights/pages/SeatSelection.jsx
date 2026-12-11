@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plane,
@@ -6,7 +6,7 @@ import {
   Sparkles,
   ArrowRight,
 } from "lucide-react";
-import { useFlightBooking } from "../../context/FlightBookingContext";
+import { useFlightBooking } from "../context/useFlightBooking.js";
 import "./SeatSelection.css";
 
 export default function SeatSelection() {
@@ -51,6 +51,7 @@ export default function SeatSelection() {
 
   const [activePassenger, setActivePassenger] = useState(0);
   const [skipped, setSkipped] = useState(false);
+  const activePassengerIndex = Math.min(activePassenger, Math.max(passengerList.length - 1, 0));
 
   // Some seats are occupied by default.
   const occupiedSeats = [
@@ -70,15 +71,8 @@ export default function SeatSelection() {
   const leftSeats = ["A", "B", "C"];
   const rightSeats = ["D", "E", "F"];
 
-  // Keep the active passenger index valid if passenger count changes.
-  useEffect(() => {
-    if (activePassenger >= passengerList.length) {
-      setActivePassenger(Math.max(0, passengerList.length - 1));
-    }
-  }, [activePassenger, passengerList.length]);
-
   // Find the passenger currently selecting a seat.
-  const currentPassenger = passengerList[activePassenger];
+  const currentPassenger = passengerList[activePassengerIndex];
 
   // Select a seat for the active passenger.
   const selectSeat = (seatId) => {
@@ -113,8 +107,8 @@ export default function SeatSelection() {
     setSkipped(false);
 
     // Automatically move to the next passenger.
-    if (activePassenger < passengerList.length - 1) {
-      setActivePassenger((previousIndex) => previousIndex + 1);
+    if (activePassengerIndex < passengerList.length - 1) {
+      setActivePassenger(activePassengerIndex + 1);
     }
   };
 
@@ -257,7 +251,7 @@ export default function SeatSelection() {
         <div className="passenger-seat-tabs-bar">
           {passengerList.map((passenger, index) => {
             const seat = selectedSeats[passenger.id];
-            const isCurrent = activePassenger === index;
+            const isCurrent = activePassengerIndex === index;
 
             return (
               <button

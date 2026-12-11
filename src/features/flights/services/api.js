@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4000" : "");
+const viteEnv = import.meta.env || {};
+const API_BASE_URL = viteEnv.VITE_API_BASE_URL || (viteEnv.DEV ? "http://localhost:4000" : "");
 
 export async function getFlights(search) {
   try {
@@ -20,7 +21,6 @@ export async function getFlights(search) {
     if (!response.ok) throw new Error(payload.error || `Flight search failed (${response.status}).`);
     return { data: payload.data || [], source: payload.source || "demo", message: payload.message || "" };
   } catch (error) {
-    console.error("Flight API request failed:", error);
-    return { data: [], source: "demo", message: error.message || "Could not reach the flight API." };
+    return { data: [], source: "unavailable", message: error.message || "Could not reach the flight API." };
   }
 }

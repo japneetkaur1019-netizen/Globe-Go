@@ -8,7 +8,7 @@ import "./styles/flight-dark-mode.css";
 import { AppProvider } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { WishlistProvider } from './context/WishlistContext.jsx';
-import { FlightBookingProvider } from './context/FlightBookingContext.jsx';
+import { FlightBookingProvider } from './features/flights/context/FlightBookingContext.jsx';
 import { GroupTripProvider } from './context/GroupTripContext.jsx';
 import { Provider } from 'react-redux';
 import store from './store/index.js';

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plane,
@@ -12,9 +12,17 @@ import {
   TrendingDown,
   Clock
 } from "lucide-react";
-import airports from "../../data/airports";
-import { useFlightBooking } from "../../context/FlightBookingContext";
+import airports from "../data/airports.js";
+import { useFlightBooking } from "../context/useFlightBooking.js";
+import { validateFlightSearch } from "../utils/flightSearchValidation.js";
 import "./FlightSearch.css";
+
+function localDateValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 const POPULAR_ROUTES = [
   { fromCode: "DEL", fromCity: "Delhi", toCode: "BOM", toCity: "Mumbai", price: 5420, airline: "IndiGo", duration: "2h 10m" },
@@ -33,58 +41,46 @@ export default function FlightSearch() {
   // Find default airports
   const defaultOrigin = airports.find((a) => a.code === "DEL") || airports[0];
   const defaultDestination = airports.find((a) => a.code === "BOM") || airports[1];
+  const locationState = location.state || {};
+  const locationSearch = locationState.travelSearch;
+  const prefillQuery = locationState.prefillDestination?.trim().toLowerCase();
+  const prefilledDestination = prefillQuery && airports.find((a) =>
+    a.code.toLowerCase() === prefillQuery ||
+    a.city.toLowerCase().includes(prefillQuery) ||
+    prefillQuery.includes(a.city.toLowerCase()) ||
+    a.country.toLowerCase().includes(prefillQuery)
+  );
 
-  const [tripType, setTripType] = useState(state.search?.tripType || "round-trip");
+  const [tripType, setTripType] = useState(locationSearch ? "round-trip" : state.search?.tripType || "round-trip");
   const [origin, setOrigin] = useState(state.search?.origin || defaultOrigin);
-  const [destination, setDestination] = useState(state.search?.destination || defaultDestination);
+  const [destination, setDestination] = useState(locationState.prefillDestination ? prefilledDestination || null : state.search?.destination || defaultDestination);
 
   const [originQuery, setOriginQuery] = useState(state.search?.origin?.city || defaultOrigin.city);
-  const [destinationQuery, setDestinationQuery] = useState(state.search?.destination?.city || defaultDestination.city);
+  const [destinationQuery, setDestinationQuery] = useState(prefilledDestination ? `${prefilledDestination.city} (${prefilledDestination.code})` : locationState.prefillDestination || state.search?.destination?.city || defaultDestination.city);
   const [showOriginDropdown, setShowOriginDropdown] = useState(false);
   const [showDestDropdown, setShowDestDropdown] = useState(false);
+  const [activeOriginIndex, setActiveOriginIndex] = useState(-1);
+  const [activeDestIndex, setActiveDestIndex] = useState(-1);
 
   // Set default dates: depart next week, return in 2 weeks
-  const today = new Date();
-  const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-  const twoWeeks = new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const [defaultDates] = useState(() => {
+    const nextWeekDate = new Date();
+    nextWeekDate.setDate(nextWeekDate.getDate() + 7);
+    const returnDateDefault = new Date();
+    returnDateDefault.setDate(returnDateDefault.getDate() + 14);
+    return { depart: localDateValue(nextWeekDate), return: localDateValue(returnDateDefault) };
+  });
 
-  const [departDate, setDepartDate] = useState(state.search?.departDate || nextWeek);
-  const [returnDate, setReturnDate] = useState(state.search?.returnDate || twoWeeks);
+  const [departDate, setDepartDate] = useState(locationSearch?.startDate || state.search?.departDate || defaultDates.depart);
+  const [returnDate, setReturnDate] = useState(locationSearch?.endDate || state.search?.returnDate || defaultDates.return);
 
-  const [adults, setAdults] = useState(state.search?.adults || 1);
-  const [children, setChildren] = useState(state.search?.children || 0);
+  const [adults, setAdults] = useState(Number(locationSearch?.guests) || state.search?.adults || 1);
+  const [children, setChildren] = useState(locationSearch ? 0 : state.search?.children || 0);
   const [cabin, setCabin] = useState(state.search?.cabin || "Economy");
   const [showPassengerModal, setShowPassengerModal] = useState(false);
-  const [error, setError] = useState("");
-
-  // Handle prefill from location.state if navigated from other pages
-  useEffect(() => {
-    if (location.state?.prefillDestination) {
-      const query = location.state.prefillDestination.trim().toLowerCase();
-      const match = query && airports.find(
-        (a) => a.code.toLowerCase() === query ||
-          a.city.toLowerCase().includes(query) ||
-          query.includes(a.city.toLowerCase()) ||
-          a.country.toLowerCase().includes(query)
-      );
-      if (match) {
-        setDestination(match);
-        setDestinationQuery(`${match.city} (${match.code})`);
-      } else {
-        setDestination(null);
-        setDestinationQuery(location.state.prefillDestination);
-        setError("Please select a destination airport from the suggestions.");
-      }
-    }
-    const search = location.state?.travelSearch;
-    if (search) {
-      setDepartDate(search.startDate);
-      setReturnDate(search.endDate);
-      setAdults(search.guests);
-      setChildren(0);
-      setTripType('round-trip');
-    }
-  }, [location.state]);
+  const [error, setError] = useState(locationState.prefillDestination && !prefilledDestination
+    ? "Please select a destination airport from the suggestions."
+    : "");
 
   const filteredOriginAirports = airports.filter(
     (a) =>
@@ -130,26 +126,9 @@ export default function FlightSearch() {
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
-    setError("");
-
-    if (!origin) {
-      setError("Please select a departure airport.");
-      return;
-    }
-    if (!destination) {
-      setError("Please select a destination airport.");
-      return;
-    }
-    if (origin.code === destination.code) {
-      setError("Departure and destination cannot be the same airport.");
-      return;
-    }
-    if (!departDate) {
-      setError("Please choose a departure date.");
-      return;
-    }
-    if (tripType === "round-trip" && returnDate && returnDate < departDate) {
-      setError("Return date must be on or after departure date.");
+    const validationError = validateFlightSearch({ origin, destination, tripType, departDate, returnDate, adults, children });
+    setError(validationError);
+    if (validationError) {
       return;
     }
 
@@ -205,6 +184,7 @@ export default function FlightSearch() {
               <button
                 type="button"
                 className={`trip-tab-btn${tripType === "round-trip" ? " active" : ""}`}
+                aria-pressed={tripType === "round-trip"}
                 onClick={() => setTripType("round-trip")}
               >
                 Round Trip
@@ -212,6 +192,7 @@ export default function FlightSearch() {
               <button
                 type="button"
                 className={`trip-tab-btn${tripType === "one-way" ? " active" : ""}`}
+                aria-pressed={tripType === "one-way"}
                 onClick={() => setTripType("one-way")}
               >
                 One Way
@@ -234,7 +215,7 @@ export default function FlightSearch() {
           </div>
 
           {error && (
-            <div className="search-error-alert">
+            <div className="search-error-alert" role="alert">
               <span>{error}</span>
             </div>
           )}
@@ -244,13 +225,38 @@ export default function FlightSearch() {
             <div className="airports-grid-row">
               {/* Origin Field */}
               <div className="airport-input-box">
-                <label><MapPin size={15} /> Flying From</label>
+                <label htmlFor="flight-origin"><MapPin size={15} /> Flying From</label>
                 <input
+                  id="flight-origin"
                   type="text"
                   value={originQuery}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showOriginDropdown}
+                  aria-controls="origin-airport-options"
+                  aria-activedescendant={showOriginDropdown && activeOriginIndex >= 0 && filteredOriginAirports.length ? `origin-option-${activeOriginIndex}` : undefined}
                   onChange={(e) => {
                     setOriginQuery(e.target.value);
+                    setOrigin(null);
+                    setActiveOriginIndex(-1);
                     setShowOriginDropdown(true);
+                  }}
+                  onKeyDown={(e) => {
+                    const options = filteredOriginAirports.slice(0, 6);
+                    if (e.key === "ArrowDown" && options.length) {
+                      e.preventDefault();
+                      setShowOriginDropdown(true);
+                      setActiveOriginIndex((index) => Math.min(index + 1, options.length - 1));
+                    } else if (e.key === "ArrowUp" && options.length) {
+                      e.preventDefault();
+                      setActiveOriginIndex((index) => Math.max(index - 1, 0));
+                    } else if (e.key === "Enter" && showOriginDropdown && options[activeOriginIndex]) {
+                      e.preventDefault();
+                      const airport = options[activeOriginIndex];
+                      setOrigin(airport);
+                      setOriginQuery(`${airport.city} (${airport.code})`);
+                      setShowOriginDropdown(false);
+                    } else if (e.key === "Escape") setShowOriginDropdown(false);
                   }}
                   onFocus={() => setShowOriginDropdown(true)}
                   placeholder="City or Airport (e.g. Delhi, DEL)"
@@ -258,10 +264,13 @@ export default function FlightSearch() {
                 {origin && <span className="airport-tag-pill">{origin.code}</span>}
 
                 {showOriginDropdown && (
-                  <div className="airports-dropdown card">
-                    {filteredOriginAirports.slice(0, 6).map((a) => (
+                  <div className="airports-dropdown card" id="origin-airport-options" role="listbox" aria-label="Departure airports">
+                    {filteredOriginAirports.slice(0, 6).map((a, index) => (
                       <div
                         key={a.code}
+                        id={`origin-option-${index}`}
+                        role="option"
+                        aria-selected={index === activeOriginIndex}
                         className="airport-drop-item"
                         onClick={() => {
                           setOrigin(a);
@@ -276,6 +285,7 @@ export default function FlightSearch() {
                         <span className="drop-code">{a.code}</span>
                       </div>
                     ))}
+                    {filteredOriginAirports.length === 0 && <div className="airport-drop-empty" role="option" aria-disabled="true">No airports found</div>}
                   </div>
                 )}
               </div>
@@ -295,13 +305,38 @@ export default function FlightSearch() {
 
               {/* Destination Field */}
               <div className="airport-input-box">
-                <label><MapPin size={15} /> Flying To</label>
+                <label htmlFor="flight-destination"><MapPin size={15} /> Flying To</label>
                 <input
+                  id="flight-destination"
                   type="text"
                   value={destinationQuery}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showDestDropdown}
+                  aria-controls="destination-airport-options"
+                  aria-activedescendant={showDestDropdown && activeDestIndex >= 0 && filteredDestAirports.length ? `destination-option-${activeDestIndex}` : undefined}
                   onChange={(e) => {
                     setDestinationQuery(e.target.value);
+                    setDestination(null);
+                    setActiveDestIndex(-1);
                     setShowDestDropdown(true);
+                  }}
+                  onKeyDown={(e) => {
+                    const options = filteredDestAirports.slice(0, 6);
+                    if (e.key === "ArrowDown" && options.length) {
+                      e.preventDefault();
+                      setShowDestDropdown(true);
+                      setActiveDestIndex((index) => Math.min(index + 1, options.length - 1));
+                    } else if (e.key === "ArrowUp" && options.length) {
+                      e.preventDefault();
+                      setActiveDestIndex((index) => Math.max(index - 1, 0));
+                    } else if (e.key === "Enter" && showDestDropdown && options[activeDestIndex]) {
+                      e.preventDefault();
+                      const airport = options[activeDestIndex];
+                      setDestination(airport);
+                      setDestinationQuery(`${airport.city} (${airport.code})`);
+                      setShowDestDropdown(false);
+                    } else if (e.key === "Escape") setShowDestDropdown(false);
                   }}
                   onFocus={() => setShowDestDropdown(true)}
                   placeholder="City or Airport (e.g. Mumbai, Tokyo, Dubai)"
@@ -309,10 +344,13 @@ export default function FlightSearch() {
                 {destination && <span className="airport-tag-pill">{destination.code}</span>}
 
                 {showDestDropdown && (
-                  <div className="airports-dropdown card">
-                    {filteredDestAirports.slice(0, 6).map((a) => (
+                  <div className="airports-dropdown card" id="destination-airport-options" role="listbox" aria-label="Destination airports">
+                    {filteredDestAirports.slice(0, 6).map((a, index) => (
                       <div
                         key={a.code}
+                        id={`destination-option-${index}`}
+                        role="option"
+                        aria-selected={index === activeDestIndex}
                         className="airport-drop-item"
                         onClick={() => {
                           setDestination(a);
@@ -327,6 +365,7 @@ export default function FlightSearch() {
                         <span className="drop-code">{a.code}</span>
                       </div>
                     ))}
+                    {filteredDestAirports.length === 0 && <div className="airport-drop-empty" role="option" aria-disabled="true">No airports found</div>}
                   </div>
                 )}
               </div>
@@ -336,11 +375,12 @@ export default function FlightSearch() {
             <div className="dates-passengers-grid">
               {/* Depart Date */}
               <div className="form-input-field">
-                <label><Calendar size={15} /> Departure Date</label>
+                <label htmlFor="flight-depart-date"><Calendar size={15} /> Departure Date</label>
                 <input
+                  id="flight-depart-date"
                   type="date"
                   value={departDate}
-                  min={new Date().toISOString().split("T")[0]}
+                  min={localDateValue()}
                   onChange={(e) => setDepartDate(e.target.value)}
                 />
               </div>
@@ -348,11 +388,12 @@ export default function FlightSearch() {
               {/* Return Date */}
               {tripType === "round-trip" && (
                 <div className="form-input-field">
-                  <label><Calendar size={15} /> Return Date</label>
+                  <label htmlFor="flight-return-date"><Calendar size={15} /> Return Date</label>
                   <input
+                    id="flight-return-date"
                     type="date"
                     value={returnDate}
-                    min={departDate || new Date().toISOString().split("T")[0]}
+                    min={departDate || localDateValue()}
                     onChange={(e) => setReturnDate(e.target.value)}
                   />
                 </div>
@@ -360,10 +401,12 @@ export default function FlightSearch() {
 
               {/* Passenger Selector */}
               <div className="form-input-field passenger-field-wrap">
-                <label><Users size={15} /> Travelers</label>
+                <span className="form-field-label"><Users size={15} /> Travelers</span>
                 <button
                   type="button"
                   className="passenger-summary-btn"
+                  aria-expanded={showPassengerModal}
+                  aria-controls="flight-passenger-popover"
                   onClick={() => setShowPassengerModal(!showPassengerModal)}
                 >
                   <span>{adults + children} Traveler{(adults + children) > 1 ? "s" : ""}</span>
@@ -371,7 +414,7 @@ export default function FlightSearch() {
                 </button>
 
                 {showPassengerModal && (
-                  <div className="passengers-popover card">
+                  <div className="passengers-popover card" id="flight-passenger-popover" role="group" aria-label="Choose travelers">
                     <div className="counter-row">
                       <div>
                         <strong>Adults</strong>
@@ -380,6 +423,7 @@ export default function FlightSearch() {
                       <div className="counter-controls">
                         <button
                           type="button"
+                          aria-label="Remove one adult"
                           disabled={adults <= 1}
                           onClick={() => setAdults(Math.max(1, adults - 1))}
                         >
@@ -388,7 +432,8 @@ export default function FlightSearch() {
                         <span>{adults}</span>
                         <button
                           type="button"
-                          disabled={adults >= 9}
+                          aria-label="Add one adult"
+                          disabled={adults + children >= 9}
                           onClick={() => setAdults(adults + 1)}
                         >
                           +
@@ -404,6 +449,7 @@ export default function FlightSearch() {
                       <div className="counter-controls">
                         <button
                           type="button"
+                          aria-label="Remove one child"
                           disabled={children <= 0}
                           onClick={() => setChildren(Math.max(0, children - 1))}
                         >
@@ -412,7 +458,8 @@ export default function FlightSearch() {
                         <span>{children}</span>
                         <button
                           type="button"
-                          disabled={children >= 6}
+                          aria-label="Add one child"
+                          disabled={children >= 6 || adults + children >= 9}
                           onClick={() => setChildren(children + 1)}
                         >
                           +
@@ -460,6 +507,12 @@ export default function FlightSearch() {
                 onClick={() => selectPopularRoute(route)}
                 role="button"
                 tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    selectPopularRoute(route);
+                  }
+                }}
               >
                 <div className="route-card-top">
                   <div className="route-cities">

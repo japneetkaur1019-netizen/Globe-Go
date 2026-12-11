@@ -1,62 +1,24 @@
 
-:root {
-  --primary: #1a73e8;
-  --primary-hover: #1557b0;
-  --primary-light: #e8f0fe;
-  --amber: #ffc72c;
-  --dark-navy: #0a2540;
-
-  --text-dark: #0f172a;
-  --text-light: #334155;
-  --text-muted: #64748b;
-
-  --bg-page: #f6f8fc;
-  --card-bg: #ffffff;
-
-  --border-color: #e2e8f0;
-  --border-light: #eef3f9;
-
-  --danger: #d13b3b;
-  --danger-light: #fdecec;
-
-  --shadow-card:
-    0 4px 14px rgba(10, 37, 64, 0.08),
-    0 2px 6px rgba(10, 37, 64, 0.04);
-
-  --shadow-hover:
-    0 12px 32px rgba(10, 37, 64, 0.12),
-    0 4px 12px rgba(10, 37, 64, 0.06);
-
-  --radius-lg: 18px;
-  --radius-md: 12px;
-  --radius-pill: 999px;
-
-  --font-family:
-    "Plus Jakarta Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
+.flight-search-page {
+  --primary: var(--expedia-blue);
+  --primary-hover: var(--pine-700);
+  --primary-dark: var(--pine-700);
+  --primary-light: var(--pine-100);
+  --amber: var(--amber-500);
+  --dark-navy: var(--pine-900);
+  --navy-blue: var(--pine-800);
+  --text-dark: var(--ink-900);
+  --text-light: var(--ink-700);
+  --text-muted: var(--ink-500);
+  --bg-page: var(--cream);
+  --card-bg: var(--white);
+  --border-light: var(--card-border);
+  --danger-light: color-mix(in srgb, var(--danger) 10%, transparent);
+  --success-light: var(--success-bg);
+  --shadow-card: var(--shadow-sm);
+  --shadow-hover: var(--shadow-md);
+  --font-family: var(--font-body);
 }
-
-[data-theme="dark"] {
-  --bg-page: #060d17;
-  --card-bg: #101e33;
-  --text-dark: #f8fafc;
-  --text-light: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-color: #1e3352;
-  --border-light: #15253e;
-  --primary-light: rgba(26, 115, 232, 0.18);
-  --dark-navy: #040910;
-  --danger-light: rgba(209, 59, 59, 0.18);
-  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.4);
-  --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.6);
-}
-
 
 /* =========================================
    PAGE
@@ -96,9 +58,9 @@
 
   background: linear-gradient(
     135deg,
-    #0a2540 0%,
-    #2855a0 55%,
-    #356fdc 100%
+    var(--pine-900) 0%,
+    var(--pine-700) 55%,
+    var(--expedia-blue) 100%
   );
 
   display: flex;
@@ -633,6 +595,11 @@
   border-bottom: 1px solid var(--border-light);
 
   cursor: pointer;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 
   transition: background 0.15s ease;
 }
@@ -641,8 +608,38 @@
   border-bottom: none;
 }
 
+.airport-drop-empty {
+  padding: 13px 16px;
+  color: var(--text-light);
+  font-size: 0.88rem;
+}
+
 .airport-drop-item:hover {
   background: var(--primary-light);
+}
+
+.airport-drop-item[aria-selected="true"] {
+  background: var(--primary-light);
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.airport-drop-item:focus-visible,
+.popular-route-card:focus-visible,
+.passenger-summary-btn:focus-visible,
+.flight-search-form input:focus-visible,
+.cabin-select:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.form-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .drop-item-main {

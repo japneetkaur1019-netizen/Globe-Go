@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useFlightBooking } from "../context/FlightBookingContext";
-import { getBookingRedirect } from "../reducers/flightReducer.js";
+import { useFlightBooking } from "../context/useFlightBooking.js";
+import { getBookingRedirect } from "../flightReducer.js";
 
 export default function RequireBooking({ need = "flight" }) {
   const { state } = useFlightBooking();

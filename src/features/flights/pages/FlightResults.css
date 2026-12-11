@@ -255,6 +255,30 @@
   cursor: pointer;
 }
 
+.filter-price-group {
+  gap: 8px;
+}
+
+.filter-price-value {
+  color: var(--ink-900);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.filter-price-range {
+  width: 100%;
+  margin: 4px 0;
+  accent-color: var(--expedia-blue);
+  cursor: pointer;
+}
+
+.filter-price-limits {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-500);
+  font-size: 0.72rem;
+}
+
 .filter-trust-badge {
   display: flex;
   align-items: flex-start;
@@ -386,7 +410,7 @@
   align-items: center;
   gap: 3px;
   background: var(--amber-100);
-  color: var(--amber-700);
+  color: var(--amber-600);
   font-size: 0.72rem;
   font-weight: 800;
   padding: 2px 6px;
@@ -516,6 +540,85 @@
   color: var(--expedia-blue);
 }
 
+.compare-flight-btn {
+  width: 100%;
+  justify-content: center;
+  font-size: 0.82rem;
+  white-space: normal;
+}
+
+.flight-comparison-panel {
+  padding: 20px;
+  background: var(--white);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.flight-comparison-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.flight-comparison-header h2 {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: 1.1rem;
+}
+
+.flight-comparison-header p {
+  margin: 4px 0 0;
+  color: var(--ink-500);
+  font-size: 0.82rem;
+}
+
+.flight-comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.flight-comparison-table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.flight-comparison-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.flight-comparison-table th,
+.flight-comparison-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--card-border);
+  color: var(--ink-700);
+  font-size: 0.84rem;
+}
+
+.flight-comparison-table thead th {
+  color: var(--ink-900);
+  font-weight: 800;
+}
+
+.flight-comparison-table tbody th {
+  min-width: 140px;
+  color: var(--ink-800);
+  font-weight: 700;
+}
+
+.flight-comparison-table small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-500);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
 .select-flight-btn {
   display: inline-flex;
   align-items: center;
@@ -584,6 +687,10 @@
   .select-flight-btn {
     width: auto;
   }
+
+  .compare-flight-btn {
+    width: auto;
+  }
 }
 
 @media (max-width: 640px) {
@@ -598,5 +705,10 @@
   
   .flight-card-schedule {
     grid-template-columns: 70px 1fr 70px;
+  }
+
+  .flight-comparison-header {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import AppLayout from './layouts/AppLayout.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -20,17 +21,19 @@ import GroupItinerary from './pages/group/GroupItinerary.jsx';
 import GroupPolls from './pages/group/GroupPolls.jsx';
 
 // Flight Booking Flow
-import FlightSearch from './pages/flights/FlightSearch.jsx';
-import FlightResults from './pages/flights/FlightResults.jsx';
-import PassengerDetails from './pages/flights/PassengerDetails.jsx';
-import SeatSelection from './pages/flights/SeatSelection.jsx';
-import Payment from './pages/flights/Payment.jsx';
-import BookingConfirmation from './pages/flights/BookingConfirmation.jsx';
-import FlightLayout from './routes/FileLayout.jsx';
-import RequireBooking from './routes/RequireBooking.jsx';
+const FlightSearch = lazy(() => import('./features/flights/pages/FlightSearch.jsx'));
+const FlightResults = lazy(() => import('./features/flights/pages/FlightResults.jsx'));
+const SavedFlights = lazy(() => import('./features/flights/pages/SavedFlights.jsx'));
+const PassengerDetails = lazy(() => import('./features/flights/pages/PassengerDetails.jsx'));
+const SeatSelection = lazy(() => import('./features/flights/pages/SeatSelection.jsx'));
+const Payment = lazy(() => import('./features/flights/pages/Payment.jsx'));
+const BookingConfirmation = lazy(() => import('./features/flights/pages/BookingConfirmation.jsx'));
+import FlightLayout from './features/flights/routes/FlightLayout.jsx';
+import RequireBooking from './features/flights/routes/RequireBooking.jsx';
 export default function App() {
   const { isAuthenticated } = useAuth();
   return (
+    <Suspense fallback={<div className="route-loading" role="status">Loading flight page…</div>}>
     <Routes>
       <Route element={<AppLayout />}>
           {/* Core App Routes */}
@@ -62,6 +65,7 @@ export default function App() {
           {/* Full Flight Booking Flow */}
          <Route path="/flights" element={<FlightLayout />}>
             <Route index element={<FlightSearch />} />
+            <Route path="watchlist" element={<SavedFlights />} />
             <Route element={<RequireBooking need="search" />}>
               <Route path="results" element={<FlightResults />} />
             </Route>
@@ -74,6 +78,7 @@ export default function App() {
             </Route>
             <Route element={<RequireBooking need="confirmation" />}>
               <Route path="confirmation" element={<BookingConfirmation />} />
+              <Route path="confirmation/:reference" element={<BookingConfirmation />} />
               <Route path="summary" element={<BookingConfirmation />} />
             </Route>
           </Route>
@@ -83,5 +88,6 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

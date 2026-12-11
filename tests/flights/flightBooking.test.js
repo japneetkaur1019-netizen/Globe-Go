@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, flightReducer, getPassengerCount, getBookingRedirect } from '../src/reducers/flightReducer.js';
+import { initialState, flightReducer, getPassengerCount, getBookingRedirect } from '../../src/features/flights/flightReducer.js';
 
 const search = { origin: { code: 'DEL' }, destination: { code: 'BOM' }, adults: 2, children: 1 };
 const selectedFlight = { id: 'demo-1', price: 5000 };

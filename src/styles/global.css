@@ -145,3 +145,10 @@ a {
     padding: 16px;
   }
 }
+.route-loading {
+  min-height: 42vh;
+  display: grid;
+  place-items: center;
+  color: var(--ink-700, #334155);
+  font-weight: 700;
+}

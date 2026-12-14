@@ -25,6 +25,19 @@ test('weather API rejects HTTP errors, missing fields and network failures', asy
   await assert.rejects(getCurrentWeather(destination, { fetchImpl: async () => { throw new Error('offline'); } }), /offline/);
 });
 
+test('weather API rejects missing or out-of-range coordinates without requesting Open-Meteo', async () => {
+  let requestCount = 0;
+  const fetchImpl = async () => {
+    requestCount++;
+    return success();
+  };
+
+  await assert.rejects(getCurrentWeather({ id: 'unknown' }, { fetchImpl }), /latitude and longitude are required/i);
+  await assert.rejects(getCurrentWeather({ latitude: 91, longitude: 0 }, { fetchImpl }), /latitude and longitude are required/i);
+  await assert.rejects(getCurrentWeather({ latitude: 0, longitude: -181 }, { fetchImpl }), /latitude and longitude are required/i);
+  assert.equal(requestCount, 0);
+});
+
 test('Redux exposes loading/success, deduplicates requests and caches results', async (t) => {
   let resolveRequest;
   let count = 0;

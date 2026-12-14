@@ -44,9 +44,21 @@ function readJSON(key, fallback) {
   }
 }
 
+function parseJSON(raw, fallback) {
+  if (raw === null) return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
 function writeJSON(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    const serialized = JSON.stringify(value);
+    if (localStorage.getItem(key) !== serialized) {
+      localStorage.setItem(key, serialized);
+    }
   } catch {
     /* localStorage unavailable */
   }
@@ -62,21 +74,49 @@ export function WishlistProvider({ children }) {
   const [state, dispatch] = useReducer(
     wishlistReducer,
     initialWishlistState,
-    () => ({
-      items:    readJSON(LS_ITEMS_KEY, []),
-      cardMeta: readJSON(LS_META_KEY,  {}),
+    () => wishlistReducer(initialWishlistState, {
+      type: WISHLIST_ACTIONS.HYDRATE,
+      payload: {
+        items: readJSON(LS_ITEMS_KEY, []),
+        cardMeta: readJSON(LS_META_KEY, {}),
+      },
     }),
   );
 
-  // Persist items to localStorage on every change
+  // Persist state without generating storage events for identical values.
   useEffect(() => {
     writeJSON(LS_ITEMS_KEY, state.items);
   }, [state.items]);
 
-  // Persist cardMeta to localStorage on every change
   useEffect(() => {
     writeJSON(LS_META_KEY, state.cardMeta);
   }, [state.cardMeta]);
+
+  useEffect(() => {
+    const syncFromStorage = (event) => {
+      if (event.storageArea && event.storageArea !== localStorage) return;
+
+      if (event.key === LS_ITEMS_KEY) {
+        dispatch({
+          type: WISHLIST_ACTIONS.SYNC_ITEMS,
+          payload: parseJSON(event.newValue, []),
+        });
+      } else if (event.key === LS_META_KEY) {
+        dispatch({
+          type: WISHLIST_ACTIONS.SYNC_META,
+          payload: parseJSON(event.newValue, {}),
+        });
+      } else if (event.key === null) {
+        dispatch({
+          type: WISHLIST_ACTIONS.HYDRATE,
+          payload: { items: [], cardMeta: {} },
+        });
+      }
+    };
+
+    window.addEventListener('storage', syncFromStorage);
+    return () => window.removeEventListener('storage', syncFromStorage);
+  }, []);
 
   // ── Action dispatchers ────────────────────────────────────────────────
   const addToWishlist = useCallback((destination) => {
@@ -101,7 +141,9 @@ export function WishlistProvider({ children }) {
 
   // ── Derived helpers ───────────────────────────────────────────────────
   const isInWishlist = useCallback(
-    (id) => state.items.some((item) => item.id === id),
+    (id) => state.items.some((item) =>
+      item.id != null && id != null && String(item.id).trim() === String(id).trim(),
+    ),
     [state.items],
   );
 

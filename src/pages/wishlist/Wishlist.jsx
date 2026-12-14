@@ -1,6 +1,7 @@
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 
 import {
   Heart,
@@ -23,10 +24,12 @@ import {
   Sparkles,
   Share2,
   Wallet,
+  CloudSun,
 } from "lucide-react";
 
 import destinations from "../../data/destination";
 import { useWishlist } from "../../context/WishlistContext";
+import { fetchDestinationWeather } from "../../store/weatherSlice.js";
 import "./Wishlist.css";
 
 /* ─── Priority options ─────────────────────────────────── */
@@ -75,6 +78,75 @@ const CAT_COLOR = {
   History: "#d97706", default: "#6366f1",
 };
 
+function WishlistWeather({ destination }) {
+  const dispatch = useDispatch();
+  const weather = useSelector((state) => state.weather.byDestination[destination.id]);
+  const canonicalDestination = destinations.find((item) => String(item.id) === String(destination.id));
+  const latitudeValue = destination.latitude ?? canonicalDestination?.latitude;
+  const longitudeValue = destination.longitude ?? canonicalDestination?.longitude;
+  const latitude = Number(latitudeValue);
+  const longitude = Number(longitudeValue);
+  const hasCoordinates = latitudeValue !== null
+    && latitudeValue !== undefined
+    && longitudeValue !== null
+    && longitudeValue !== undefined
+    && String(latitudeValue).trim() !== ""
+    && String(longitudeValue).trim() !== ""
+    && Number.isFinite(latitude)
+    && latitude >= -90
+    && latitude <= 90
+    && Number.isFinite(longitude)
+    && longitude >= -180
+    && longitude <= 180;
+
+  useEffect(() => {
+    if (hasCoordinates) {
+      dispatch(fetchDestinationWeather({
+        id: destination.id,
+        latitude,
+        longitude,
+      }));
+    }
+  }, [dispatch, destination.id, latitude, longitude, hasCoordinates]);
+
+  if (!hasCoordinates) {
+    return (
+      <div className="wl-weather" role="status">
+        <CloudSun size={15} /> Weather unavailable: destination coordinates are missing.
+      </div>
+    );
+  }
+
+  if (weather?.status === "failed") {
+    return (
+      <div className="wl-weather wl-weather-error">
+        <span role="alert">Weather unavailable.</span>
+        <button
+          type="button"
+          onClick={() => dispatch(fetchDestinationWeather({ id: destination.id, latitude, longitude }))}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (weather?.status === "succeeded") {
+    return (
+      <div className="wl-weather" aria-live="polite">
+        <CloudSun size={15} />
+        <span>{Math.round(weather.temperature)}°C now · Open-Meteo</span>
+      </div>
+    );
+  }
+
+  if (weather?.status === "empty") {
+    return <div className="wl-weather" role="status">No current temperature is available.</div>;
+  }
+
+  return <div className="wl-weather" role="status"><CloudSun size={15} /> Loading weather…</div>;
+}
+
 export default function Wishlist() {
   const navigate = useNavigate();
   const {
@@ -87,6 +159,8 @@ export default function Wishlist() {
 
   /* ── Search ──────────────────────────────────────────── */
   const [search, setSearch] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
   /* ── setMeta delegates to context (which uses the reducer) ── */
   const setMeta = useCallback((id, patch) => setCardMeta(id, patch), [setCardMeta]);
@@ -126,6 +200,15 @@ export default function Wishlist() {
 
   /* ── Search helpers ──────────────────────────────────── */
   const destinationList = Array.isArray(destinations) ? destinations : [];
+  const categories = useMemo(
+    () => [...new Set(wishlist.map((destination) => destination.category).filter(Boolean))].sort(),
+    [wishlist],
+  );
+  const filteredWishlist = useMemo(() => wishlist.filter((destination) => {
+    const priority = cardMeta[destination.id]?.priority || "none";
+    return (priorityFilter === "all" || priority === priorityFilter)
+      && (categoryFilter === "all" || destination.category === categoryFilter);
+  }), [wishlist, cardMeta, priorityFilter, categoryFilter]);
 
   const searchResults = search.trim() === ""
     ? []
@@ -250,7 +333,7 @@ export default function Wishlist() {
             ) : (
               <div className="wl-search-grid">
                 {searchResults.map((dest) => {
-                  const saved = wishlist.some((i) => i.id === dest.id);
+                  const saved = wishlist.some((item) => String(item.id) === String(dest.id));
                   return (
                     <div className="wl-search-item" key={dest.id}>
                       <div className="wl-search-thumb-wrap">
@@ -283,6 +366,30 @@ export default function Wishlist() {
         )}
       </section>
 
+      {wishlist.length > 0 && (
+        <section className="wl-filter-bar" aria-label="Filter saved destinations">
+          <label>
+            <span>Priority</span>
+            <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+              <option value="all">All priorities</option>
+              <option value="dream">Dream</option>
+              <option value="planned">Planned</option>
+              <option value="next">Next Trip</option>
+              <option value="none">No priority</option>
+            </select>
+          </label>
+          <label>
+            <span>Category</span>
+            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="all">All categories</option>
+              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
+          </label>
+          <span className="wl-filter-count">
+            Showing {filteredWishlist.length} of {wishlist.length}
+          </span>
+        </section>
+      )}
 
       {/* ── EMPTY STATE ────────────────────────────────── */}
       {wishlist.length === 0 ? (
@@ -302,13 +409,29 @@ export default function Wishlist() {
         </section>
 
 
+      ) : filteredWishlist.length === 0 ? (
+        <section className="wl-empty wl-empty-filter">
+          <div className="wl-empty-icon"><Search size={42} strokeWidth={1.5} /></div>
+          <h2>No destinations match these filters</h2>
+          <p>Try a different priority or category to see your saved destinations.</p>
+          <button
+            type="button"
+            className="wl-btn wl-btn-primary"
+            onClick={() => {
+              setPriorityFilter("all");
+              setCategoryFilter("all");
+            }}
+          >
+            Clear filters <X size={15} />
+          </button>
+        </section>
       ) : (
 
         /* ── MASONRY GRID ────────────────────────────── */
         <section className="wl-grid-wrap">
           <div className="wl-masonry">
 
-            {wishlist.map((dest, idx) => {
+            {filteredWishlist.map((dest, idx) => {
               const meta = cardMeta[dest.id] || {};
               const priority = meta.priority || null;
               const note = meta.note || "";
@@ -406,6 +529,8 @@ export default function Wishlist() {
                         <strong>₹{Number(dest.price || 0).toLocaleString("en-IN")}</strong>
                       </div>
                     </div>
+
+                    <WishlistWeather destination={dest} />
 
                     {/* Priority selector */}
                     <div className="wl-priority-row">

@@ -10,7 +10,7 @@
  */
 
 import { useState, useMemo } from "react";
-import { useSearchParams, Link, useNavigate } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   DollarSign,
   Receipt,
@@ -21,14 +21,12 @@ import {
   BadgeCheck,
   Tag,
   ArrowRight,
-  Filter,
   X,
   Search,
   Zap,
-  TrendingDown,
-  Sparkles,
 } from "lucide-react";
 import { useGroupTrip } from "../../context/GroupTripContext";
+import { validateExpenseInput } from "../../utils/groupExpenseCalculations.js";
 
 const EXPENSE_CATEGORIES = [
   "General",
@@ -74,7 +72,6 @@ function Avatar({ name, size = 36 }) {
 }
 
 export default function GroupExpenses() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeCategoryFilter = searchParams.get("category") || "";
@@ -88,8 +85,9 @@ export default function GroupExpenses() {
     removeExpense,
     toggleSettled,
     totalExpenses,
+    outstandingExpenses,
+    balances,
     settlements,
-    budgetNum,
   } = useGroupTrip();
 
   /* Local form state */
@@ -97,6 +95,9 @@ export default function GroupExpenses() {
   const [expenseTitle, setExpenseTitle]       = useState("");
   const [expenseCategory, setExpenseCategory] = useState("General");
   const [expenseAmount, setExpenseAmount]     = useState("");
+  const [expenseError, setExpenseError] = useState("");
+  const [expenseErrorField, setExpenseErrorField] = useState("");
+  const [settlementToConfirm, setSettlementToConfirm] = useState(null);
 
   /* Filter helpers that modify URL query params */
   function setCategoryFilter(cat) {
@@ -141,16 +142,24 @@ export default function GroupExpenses() {
   /* Form handler */
   function handleAddExpense(e) {
     e.preventDefault();
-    if (!expensePerson || !expenseAmount || Number(expenseAmount) <= 0) return;
-
-    addExpense({
+    const newExpense = {
       id: Date.now(),
       person: expensePerson,
       title: expenseTitle.trim() || `${expenseCategory} Expense`,
       category: expenseCategory,
       amount: Number(expenseAmount),
       settled: false,
-    });
+    };
+    const error = validateExpenseInput(newExpense, members);
+    if (error) {
+      setExpenseError(error);
+      setExpenseErrorField(!members.includes(expensePerson) ? "person" : "amount");
+      return;
+    }
+
+    addExpense(newExpense);
+    setExpenseError("");
+    setExpenseErrorField("");
 
     setExpenseTitle("");
     setExpenseAmount("");
@@ -175,12 +184,19 @@ export default function GroupExpenses() {
         </div>
 
         {members.length > 0 ? (
-          <form onSubmit={handleAddExpense} className="gp-expense-input-grid">
+          <form onSubmit={handleAddExpense} className="gp-expense-input-grid" noValidate>
             <div className="gp-form-field">
-              <label>Paid by</label>
+              <label htmlFor="expense-person">Paid by</label>
               <select
+                id="expense-person"
                 value={expensePerson}
-                onChange={(e) => setExpensePerson(e.target.value)}
+                aria-invalid={expenseErrorField === "person"}
+                aria-describedby={expenseErrorField === "person" ? "expense-form-error" : undefined}
+                onChange={(e) => {
+                  setExpensePerson(e.target.value);
+                  setExpenseError("");
+                  setExpenseErrorField("");
+                }}
                 required
               >
                 <option value="">Select payer</option>
@@ -193,8 +209,9 @@ export default function GroupExpenses() {
             </div>
 
             <div className="gp-form-field">
-              <label>Description</label>
+              <label htmlFor="expense-title">Description</label>
               <input
+                id="expense-title"
                 type="text"
                 placeholder="e.g. Resort Booking, Dinner at Fisherman's Cove…"
                 value={expenseTitle}
@@ -203,8 +220,9 @@ export default function GroupExpenses() {
             </div>
 
             <div className="gp-form-field">
-              <label>Category</label>
+              <label htmlFor="expense-category">Category</label>
               <select
+                id="expense-category"
                 value={expenseCategory}
                 onChange={(e) => setExpenseCategory(e.target.value)}
               >
@@ -217,13 +235,21 @@ export default function GroupExpenses() {
             </div>
 
             <div className="gp-form-field">
-              <label>Amount (₹)</label>
+              <label htmlFor="expense-amount">Amount (₹)</label>
               <input
+                id="expense-amount"
                 type="number"
                 placeholder="₹ Amount"
                 value={expenseAmount}
-                min="1"
-                onChange={(e) => setExpenseAmount(e.target.value)}
+                min="0.01"
+                step="0.01"
+                aria-invalid={expenseErrorField === "amount"}
+                aria-describedby={expenseErrorField === "amount" ? "expense-form-error" : undefined}
+                onChange={(e) => {
+                  setExpenseAmount(e.target.value);
+                  setExpenseError("");
+                  setExpenseErrorField("");
+                }}
                 required
               />
             </div>
@@ -234,6 +260,11 @@ export default function GroupExpenses() {
                 <Plus size={15} /> Add Expense
               </button>
             </div>
+            {expenseError && (
+              <p className="gp-form-error gp-expense-form-error" id="expense-form-error" role="alert">
+                {expenseError}
+              </p>
+            )}
           </form>
         ) : (
           <div className="gp-empty-box">
@@ -406,22 +437,84 @@ export default function GroupExpenses() {
                   )}
                 </strong>
                 <div className="gp-exp-actions">
+                  {settlementToConfirm === exp.id ? (
+                    <div className="gp-settlement-confirm" role="group" aria-label={`Confirm ${exp.title} settlement`}>
+                      <span>{exp.settled ? "Reopen this expense?" : "Confirm as settled?"}</span>
+                      <button
+                        type="button"
+                        className="gp-btn gp-btn-primary gp-btn-sm"
+                        onClick={() => {
+                          toggleSettled(exp.id);
+                          setSettlementToConfirm(null);
+                        }}
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        className="gp-btn gp-btn-ghost gp-btn-sm"
+                        onClick={() => setSettlementToConfirm(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`gp-icon-btn ${exp.settled ? "gp-icon-btn-green" : ""}`}
+                      onClick={() => setSettlementToConfirm(exp.id)}
+                      aria-label={exp.settled ? `Reopen ${exp.title} settlement` : `Mark ${exp.title} as settled`}
+                      title={exp.settled ? "Reopen settlement" : "Settle expense"}
+                    >
+                      <Check size={14} />
+                    </button>
+                  )}
                   <button
-                    className={`gp-icon-btn ${exp.settled ? "gp-icon-btn-green" : ""}`}
-                    onClick={() => toggleSettled(exp.id)}
-                    title={exp.settled ? "Mark as unsettled" : "Mark as settled"}
-                  >
-                    <Check size={14} />
-                  </button>
-                  <button
+                    type="button"
                     className="gp-icon-btn gp-icon-btn-danger"
                     onClick={() => removeExpense(exp.id)}
+                    aria-label={`Delete ${exp.title}`}
                     title="Delete expense"
                   >
                     <Trash2 size={14} />
                   </button>
                 </div>
               </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── Per-member paid totals and open balances ──────── */}
+      <div className="gp-card">
+        <div className="gp-card-header">
+          <div>
+            <h2><Receipt size={18} /> Member Split Summary</h2>
+            <p>
+              ₹{outstandingExpenses.toLocaleString("en-IN", { maximumFractionDigits: 2 })} in open expenses
+              split equally between {members.length} {members.length === 1 ? "member" : "members"}.
+            </p>
+          </div>
+        </div>
+
+        {balances.length === 0 ? (
+          <div className="gp-empty-box">Add group members to calculate equal shares and balances.</div>
+        ) : (
+          <div className="gp-member-balance-grid">
+            {balances.map(({ member, paid, share, balance }) => (
+              <article className="gp-member-balance-card" key={member}>
+                <h3>{member}</h3>
+                <div><span>Paid total</span><strong>₹{paid.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></div>
+                <div><span>Open equal share</span><strong>₹{share.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></div>
+                <div className="gp-member-balance-result">
+                  <span>{balance > 0 ? "To receive" : balance < 0 ? "Owes" : "Balance"}</span>
+                  <strong className={balance > 0 ? "gp-positive" : balance < 0 ? "gp-negative" : ""}>
+                    {balance === 0
+                      ? "Settled up"
+                      : `₹${Math.abs(balance).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
+                  </strong>
+                </div>
+              </article>
             ))}
           </div>
         )}
@@ -435,7 +528,7 @@ export default function GroupExpenses() {
               <CheckCircle size={18} /> Smart Debt Settlement Plan
             </h2>
             <p>
-              Optimal minimum transactions calculated automatically to settle all outstanding balances.
+              Transfers are calculated from each member’s share of unsettled expenses.
             </p>
           </div>
           <Link to="/group/budget" className="gp-btn gp-btn-ghost gp-btn-sm">
@@ -446,7 +539,13 @@ export default function GroupExpenses() {
         {settlements.length === 0 ? (
           <div className="gp-settled-box">
             <CheckCircle size={24} />
-            <span>All balances are settled! Nobody owes anything.</span>
+            <span>
+              {expenses.length === 0
+                ? "Add expenses to calculate who owes whom."
+                : members.length === 0
+                  ? "Add group members to calculate who owes whom."
+                  : "All open balances are settled. Nobody owes anything."}
+            </span>
           </div>
         ) : (
           <div className="gp-settlement-list">
@@ -461,7 +560,7 @@ export default function GroupExpenses() {
                 </div>
                 <div className="gp-settle-arrow">
                   <ArrowRight size={20} />
-                  <span>₹{Math.round(s.amount).toLocaleString("en-IN")}</span>
+                  <span>₹{s.amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
                 </div>
                 <div className="gp-settle-to">
                   <Avatar name={s.to} size={44} />

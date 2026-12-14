@@ -17,6 +17,7 @@ import {
   CalendarDays, Target, BarChart3,
 } from "lucide-react";
 import { useGroupTrip } from "../../context/GroupTripContext";
+import { validateMemberName } from "../../utils/groupExpenseCalculations.js";
 
 const CAT_COLORS = {
   "General":            "#6366f1",
@@ -56,12 +57,18 @@ export default function GroupOverview() {
   } = useGroupTrip();
 
   const [memberName, setMemberName] = useState("");
+  const [memberError, setMemberError] = useState("");
 
   function handleAddMember() {
-    const n = memberName.trim();
-    if (!n) return;
-    addMember(n);
+    const error = validateMemberName(memberName, members);
+    if (error) {
+      setMemberError(error);
+      return;
+    }
+
+    addMember(memberName);
     setMemberName("");
+    setMemberError("");
   }
 
   return (
@@ -238,13 +245,21 @@ export default function GroupOverview() {
             type="text"
             placeholder="Friend's name (Maya, Sam, Rohan…)"
             value={memberName}
-            onChange={(e) => setMemberName(e.target.value)}
+            aria-label="New group member name"
+            aria-invalid={Boolean(memberError)}
+            aria-describedby={memberError ? "group-member-error" : undefined}
+            maxLength={50}
+            onChange={(e) => {
+              setMemberName(e.target.value);
+              if (memberError) setMemberError("");
+            }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddMember(); } }}
           />
-          <button className="gp-btn gp-btn-primary" onClick={handleAddMember}>
+          <button type="button" className="gp-btn gp-btn-primary" onClick={handleAddMember}>
             <Plus size={16} /> Add
           </button>
         </div>
+        {memberError && <p className="gp-form-error" id="group-member-error" role="alert">{memberError}</p>}
 
         {members.length === 0 ? (
           <div className="gp-empty-box">Add at least 2 members to split expenses.</div>

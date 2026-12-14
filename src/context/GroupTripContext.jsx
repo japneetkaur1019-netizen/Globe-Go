@@ -9,6 +9,13 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
+import {
+  calculateCategoryBreakdown,
+  calculateExpenseSummary,
+  normalizeMemberName,
+  validateExpenseInput,
+  validateMemberName,
+} from "../utils/groupExpenseCalculations.js";
 
 /* ── localStorage helpers ─────────────────────────────────── */
 function readJSON(key, fallback) {
@@ -82,8 +89,8 @@ function reducer(state, action) {
 
     /* Members */
     case "ADD_MEMBER":
-      if (!action.name || state.members.includes(action.name)) return state;
-      return { ...state, members: [...state.members, action.name] };
+      if (validateMemberName(action.name, state.members)) return state;
+      return { ...state, members: [...state.members, normalizeMemberName(action.name)] };
     case "REMOVE_MEMBER":
       return {
         ...state,
@@ -93,7 +100,18 @@ function reducer(state, action) {
 
     /* Expenses */
     case "ADD_EXPENSE":
-      return { ...state, expenses: [...state.expenses, action.expense] };
+      if (validateExpenseInput(action.expense, state.members)) return state;
+      return {
+        ...state,
+        expenses: [
+          ...state.expenses,
+          {
+            ...action.expense,
+            title: action.expense.title?.trim() || "Group Expense",
+            amount: Math.round(Number(action.expense.amount) * 100) / 100,
+          },
+        ],
+      };
     case "REMOVE_EXPENSE":
       return { ...state, expenses: state.expenses.filter((e) => e.id !== action.id) };
     case "TOGGLE_SETTLED":
@@ -200,40 +218,18 @@ export function GroupTripProvider({ children }) {
   const deletePoll      = useCallback((id)     => dispatch({ type: "DELETE_POLL", id }),  []);
 
   /* ── Derived values (memoised) ──────────────────────── */
-  const totalExpenses = useMemo(() => state.expenses.reduce((s, e) => s + e.amount, 0), [state.expenses]);
-  const avgExpense    = state.members.length > 0 ? totalExpenses / state.members.length : 0;
+  const expenseSummary = useMemo(
+    () => calculateExpenseSummary(state.members, state.expenses),
+    [state.members, state.expenses],
+  );
+  const { totalExpenses, outstandingExpenses, avgExpense, balances, settlements } = expenseSummary;
   const budgetNum     = Number(state.budget) || 0;
   const budgetPct     = budgetNum > 0 ? Math.min((totalExpenses / budgetNum) * 100, 100) : 0;
 
-  const balances = useMemo(() =>
-    state.members.map((m) => {
-      const paid = state.expenses.filter((e) => e.person === m).reduce((s, e) => s + e.amount, 0);
-      return { member: m, paid, balance: paid - avgExpense };
-    }),
-    [state.members, state.expenses, avgExpense]
+  const catBreakdown = useMemo(
+    () => calculateCategoryBreakdown(state.expenses),
+    [state.expenses],
   );
-
-  const settlements = useMemo(() => {
-    const result    = [];
-    const debtors   = balances.filter((p) => p.balance < -1).map((p) => ({ ...p, owe: Math.abs(p.balance) }));
-    const creditors = balances.filter((p) => p.balance > 1).map((p) => ({ ...p, get: p.balance }));
-    debtors.forEach((d) => {
-      creditors.forEach((c) => {
-        if (d.owe > 0 && c.get > 0) {
-          const amt = Math.min(d.owe, c.get);
-          result.push({ from: d.member, to: c.member, amount: amt });
-          d.owe -= amt; c.get -= amt;
-        }
-      });
-    });
-    return result;
-  }, [balances]);
-
-  const catBreakdown = useMemo(() => {
-    const map = {};
-    state.expenses.forEach((e) => { map[e.category] = (map[e.category] || 0) + e.amount; });
-    return Object.entries(map).sort((a, b) => b[1] - a[1]);
-  }, [state.expenses]);
 
   const value = useMemo(() => ({
     /* raw state */
@@ -244,7 +240,7 @@ export function GroupTripProvider({ children }) {
     addDay, removeDay, toggleDay, addActivity, removeActivity,
     addPoll, votePoll, closePoll, deletePoll,
     /* derived */
-    totalExpenses, avgExpense, budgetNum, budgetPct,
+    totalExpenses, outstandingExpenses, avgExpense, budgetNum, budgetPct,
     balances, settlements, catBreakdown,
     ACTIVITY_TYPES,
   }), [
@@ -252,7 +248,7 @@ export function GroupTripProvider({ children }) {
     addExpense, removeExpense, toggleSettled,
     addDay, removeDay, toggleDay, addActivity, removeActivity,
     addPoll, votePoll, closePoll, deletePoll,
-    totalExpenses, avgExpense, budgetNum, budgetPct,
+    totalExpenses, outstandingExpenses, avgExpense, budgetNum, budgetPct,
     balances, settlements, catBreakdown,
   ]);
 

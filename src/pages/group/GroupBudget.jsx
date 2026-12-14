@@ -10,11 +10,10 @@
  */
 
 import { useState } from "react";
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import {
   Zap,
   Target,
-  DollarSign,
   TrendingUp,
   AlertTriangle,
   CheckCircle2,
@@ -43,21 +42,18 @@ const CAT_COLORS = {
 
 export default function GroupBudget() {
   const navigate = useNavigate();
-  const location = useLocation();
 
   const {
-    groupName,
     destination,
     budget,
     setTripField,
     members,
     expenses,
     totalExpenses,
-    avgExpense,
     budgetNum,
     budgetPct,
     catBreakdown,
-    settlements,
+    balances,
   } = useGroupTrip();
 
   const [isEditingBudget, setIsEditingBudget] = useState(false);
@@ -280,15 +276,12 @@ export default function GroupBudget() {
           <span className="gp-badge-count">{members.length} Members</span>
         </div>
 
-        <div className="gp-member-grid">
-          {members.map((m) => {
-            const paid = expenses
-              .filter((e) => e.person === m)
-              .reduce((s, e) => s + e.amount, 0);
-            const diffFromAverage = paid - avgExpense;
-
-            return (
-              <div className="gp-member-tile" key={m} style={{ flexDirection: "column", alignItems: "flex-start", gap: "10px" }}>
+        {balances.length === 0 ? (
+          <div className="gp-empty-box">Add group members to view individual paid totals and balances.</div>
+        ) : (
+          <div className="gp-member-grid">
+            {balances.map(({ member, paid, share, balance }) => (
+              <div className="gp-member-tile" key={member} style={{ flexDirection: "column", alignItems: "flex-start", gap: "10px" }}>
                 <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                     <div
@@ -302,17 +295,17 @@ export default function GroupBudget() {
                         fontSize: 13,
                       }}
                     >
-                      {m.slice(0, 2).toUpperCase()}
+                      {member.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      <strong>{m}</strong>
+                      <strong>{member}</strong>
                       <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                        Paid ₹{paid.toLocaleString("en-IN")}
+                        Paid total ₹{paid.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                       </div>
                     </div>
                   </div>
                   <Link
-                    to={`/group/expenses?member=${encodeURIComponent(m)}`}
+                    to={`/group/expenses?member=${encodeURIComponent(member)}`}
                     style={{ fontSize: "11px", color: "var(--primary)", textDecoration: "none", fontWeight: 700 }}
                   >
                     View Logs
@@ -322,11 +315,14 @@ export default function GroupBudget() {
                 {/* Progress compared to average */}
                 <div style={{ width: "100%" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "4px" }}>
-                    <span>Net Balance</span>
-                    <strong className={diffFromAverage >= 0 ? "gp-positive" : "gp-negative"}>
-                      {diffFromAverage >= 0
-                        ? `+₹${Math.round(diffFromAverage).toLocaleString("en-IN")} (to receive)`
-                        : `-₹${Math.round(Math.abs(diffFromAverage)).toLocaleString("en-IN")} (to pay)`}
+                    <span>Open share / balance</span>
+                    <strong className={balance > 0 ? "gp-positive" : balance < 0 ? "gp-negative" : ""}>
+                      Share ₹{share.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ·{" "}
+                      {balance > 0
+                        ? `₹${balance.toLocaleString("en-IN", { maximumFractionDigits: 2 })} to receive`
+                        : balance < 0
+                          ? `₹${Math.abs(balance).toLocaleString("en-IN", { maximumFractionDigits: 2 })} to pay`
+                          : "settled up"}
                     </strong>
                   </div>
                   <div className="gp-budget-bar-wrap" style={{ height: "6px" }}>
@@ -334,16 +330,16 @@ export default function GroupBudget() {
                       style={{
                         height: "100%",
                         width: `${Math.min(100, (paid / (totalExpenses || 1)) * 100)}%`,
-                        background: diffFromAverage >= 0 ? "var(--success)" : "var(--primary)",
+                        background: balance >= 0 ? "var(--success)" : "var(--primary)",
                         borderRadius: "999px",
                       }}
                     />
                   </div>
                 </div>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── React Router Cross-Links & Navigation CTAs ────── */}

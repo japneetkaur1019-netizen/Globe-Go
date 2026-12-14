@@ -36,12 +36,10 @@ export default function GroupPlannerLayout() {
   const {
     groupName, destination, budget,
     startDate, endDate,
-    members, expenses,
+    members, totalExpenses, avgExpense,
   } = useGroupTrip();
 
   /* ── Derived stats ─────────────────────────────────────── */
-  const totalExpenses = useMemo(() => expenses.reduce((s, e) => s + e.amount, 0), [expenses]);
-  const avgExpense = members.length > 0 ? totalExpenses / members.length : 0;
   const budgetNum = Number(budget) || 0;
 
   const tripDays = useMemo(() => {
@@ -116,7 +114,7 @@ export default function GroupPlannerLayout() {
         <div className="gp-stat-card" style={{ cursor: "pointer" }} onClick={() => navigate("/group/budget")} title="Go to Budget Tracking">
           <div className="gp-stat-icon gp-icon-amber"><DollarSign size={20} /></div>
           <div className="gp-stat-text">
-            <span>Per Person</span>
+            <span>Open Share / Person</span>
             <strong>₹{Math.round(avgExpense).toLocaleString("en-IN")}</strong>
           </div>
         </div>

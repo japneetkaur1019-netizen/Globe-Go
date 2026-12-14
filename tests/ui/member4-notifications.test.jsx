@@ -36,6 +36,23 @@ describe('navbar notification center', () => {
     expect(screen.getByText('Route content')).not.toBeNull();
   });
 
+  it('handles invalid notification timestamps without showing a broken relative date', async () => {
+    localStorage.clear();
+    localStorage.setItem('notifications', JSON.stringify([{
+      id: 'invalid-time',
+      title: 'Saved update',
+      body: 'This update has an invalid timestamp.',
+      time: 'not-a-date',
+      read: false,
+    }]));
+    const user = userEvent.setup();
+    renderAppLayout();
+
+    await user.click(screen.getByRole('button', { name: /notifications, 1 unread/i }));
+
+    expect(screen.getByText('Recently')).not.toBeNull();
+  });
+
   it('keeps notifications unread until the user marks them read', async () => {
     localStorage.clear();
     const user = userEvent.setup();

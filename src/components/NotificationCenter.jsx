@@ -33,7 +33,9 @@ function getTypeClass(type) {
 
 function timeAgo(iso) {
   if (!iso) return 'Just now';
-  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const timestamp = new Date(iso).getTime();
+  if (!Number.isFinite(timestamp)) return 'Recently';
+  const diff = Math.max(0, Date.now() - timestamp);
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;

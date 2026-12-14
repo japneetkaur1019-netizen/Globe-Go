@@ -161,6 +161,7 @@ export default function Wishlist() {
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [feedback, setFeedback] = useState(null);
 
   /* ── setMeta delegates to context (which uses the reducer) ── */
   const setMeta = useCallback((id, patch) => setCardMeta(id, patch), [setCardMeta]);
@@ -195,11 +196,16 @@ export default function Wishlist() {
     return () => window.removeEventListener("keydown", handler);
   }, [lightbox, lightboxNext, lightboxPrev]);
 
+  useEffect(() => {
+    if (!feedback) return undefined;
+    const timeout = window.setTimeout(() => setFeedback(null), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
+
   /* ── Active note card (show textarea inline) ─────────── */
   const [activeNote, setActiveNote] = useState(null);
 
   /* ── Search helpers ──────────────────────────────────── */
-  const destinationList = Array.isArray(destinations) ? destinations : [];
   const categories = useMemo(
     () => [...new Set(wishlist.map((destination) => destination.category).filter(Boolean))].sort(),
     [wishlist],
@@ -210,36 +216,70 @@ export default function Wishlist() {
       && (categoryFilter === "all" || destination.category === categoryFilter);
   }), [wishlist, cardMeta, priorityFilter, categoryFilter]);
 
-  const searchResults = search.trim() === ""
-    ? []
-    : destinationList.filter((d) => {
-      const q = search.toLowerCase();
-      return d.name?.toLowerCase().includes(q) || d.country?.toLowerCase().includes(q);
-    });
+  const searchResults = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return [];
+    return destinations.filter((destination) =>
+      destination.name?.toLowerCase().includes(query)
+      || destination.country?.toLowerCase().includes(query),
+    );
+  }, [search]);
 
   const handleFindFlights = (destination) =>
     navigate("/flights", { state: { prefillDestination: destination.name } });
 
   /* ── Stats ───────────────────────────────────────────── */
-  const totalBudget = wishlist.reduce((s, d) => s + (d.price || 0), 0);
-  const topCategory = wishlist.length
-    ? Object.entries(
-      wishlist.reduce((acc, d) => {
-        acc[d.category] = (acc[d.category] || 0) + 1;
-        return acc;
-      }, {})
-    ).sort((a, b) => b[1] - a[1])[0][0]
-    : null;
+  const wishlistStats = useMemo(() => {
+    const categoriesByCount = wishlist.reduce((counts, destination) => {
+      const category = destination.category || "Other";
+      counts[category] = (counts[category] || 0) + 1;
+      return counts;
+    }, {});
+    return {
+      totalBudget: wishlist.reduce((sum, destination) => sum + (Number(destination.price) || 0), 0),
+      averageRating: wishlist.length
+        ? wishlist.reduce((sum, destination) => sum + (Number(destination.rating) || 0), 0) / wishlist.length
+        : 0,
+      topCategory: Object.entries(categoriesByCount).sort((a, b) => b[1] - a[1])[0]?.[0] || null,
+    };
+  }, [wishlist]);
 
   /* ── Share ───────────────────────────────────────────── */
-  const handleShare = (dest) => {
-    const url = `${window.location.origin}/explore`;
-    if (navigator.share) {
-      navigator.share({ title: dest.name, text: `Check out ${dest.name}!`, url });
-    } else {
-      navigator.clipboard?.writeText(url);
-      alert("Link copied to clipboard!");
+  const handleShare = async (destination) => {
+    const url = new URL("/explore", window.location.origin).href;
+    try {
+      let successMessage = `${destination.name} is ready to share.`;
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: destination.name,
+          text: `Check out ${destination.name}!`,
+          url,
+        });
+      } else if (typeof navigator.clipboard?.writeText === "function") {
+        await navigator.clipboard.writeText(url);
+        successMessage = `A link to ${destination.name} was copied to the clipboard.`;
+      } else {
+        throw new Error("Sharing is not available in this browser.");
+      }
+      setFeedback({ type: "success", message: successMessage });
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      setFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "Unable to share this destination.",
+      });
     }
+  };
+
+  const handleAddDestination = (destination) => {
+    addToWishlist(destination);
+    setFeedback({ type: "success", message: `${destination.name} was added to your wishlist.` });
+    setSearch("");
+  };
+
+  const handleRemoveDestination = (destination) => {
+    removeFromWishlist(destination.id);
+    setFeedback({ type: "success", message: `${destination.name} was removed from your wishlist.` });
   };
 
   /* ──────────────────────────────────────────────────────
@@ -276,6 +316,11 @@ export default function Wishlist() {
         <div className="wl-banner-blob wl-blob2" />
       </section>
 
+      {feedback && (
+        <div className={`wl-feedback wl-feedback--${feedback.type}`} role={feedback.type === "error" ? "alert" : "status"}>
+          {feedback.message}
+        </div>
+      )}
 
       {/* ── STATS BAR ──────────────────────────────────── */}
       {wishlist.length > 0 && (
@@ -288,20 +333,18 @@ export default function Wishlist() {
             <div className="wl-stat-divider" />
             <div className="wl-stat">
               <Wallet size={16} />
-              <span><strong>₹{totalBudget.toLocaleString("en-IN")}</strong> Est. Cost</span>
+              <span><strong>₹{wishlistStats.totalBudget.toLocaleString("en-IN")}</strong> Est. Cost</span>
             </div>
             <div className="wl-stat-divider" />
             <div className="wl-stat">
               <TrendingUp size={16} />
-              <span>Top: <strong>{topCategory}</strong></span>
+              <span>Top: <strong>{wishlistStats.topCategory}</strong></span>
             </div>
             <div className="wl-stat-divider" />
             <div className="wl-stat">
               <Star size={16} fill="#ffc72c" color="#ffc72c" />
               <span>Avg Rating: <strong>
-                {wishlist.length
-                  ? (wishlist.reduce((s, d) => s + (d.rating || 0), 0) / wishlist.length).toFixed(1)
-                  : "—"}
+                {wishlist.length ? wishlistStats.averageRating.toFixed(1) : "—"}
               </strong></span>
             </div>
           </div>
@@ -316,6 +359,7 @@ export default function Wishlist() {
           <input
             type="text"
             placeholder="Search & quick-add destinations (Paris, Tokyo, Bali, Dubai…)"
+            aria-label="Search destinations"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -327,7 +371,7 @@ export default function Wishlist() {
         </div>
 
         {search && (
-          <div className="wl-search-results">
+          <div className="wl-search-results" role="region" aria-label="Destination search results">
             {searchResults.length === 0 ? (
               <p className="wl-no-result">No destinations found. Try Paris, Bali, Tokyo, Rome…</p>
             ) : (
@@ -353,7 +397,7 @@ export default function Wishlist() {
                         type="button"
                         className={`wl-add-btn ${saved ? "saved" : ""}`}
                         disabled={saved}
-                        onClick={() => { if (!saved) addToWishlist(dest); setSearch(""); }}
+                        onClick={() => { if (!saved) handleAddDestination(dest); }}
                       >
                         {saved ? <><Check size={13} /> Saved</> : <><Plus size={13} /> Add</>}
                       </button>
@@ -450,7 +494,7 @@ export default function Wishlist() {
                       src={dest.image + "?w=600&q=85"}
                       alt={dest.name}
                       className="wl-card-img"
-                      loading="eager"
+                      loading={idx < 3 ? "eager" : "lazy"}
                     />
 
                     {/* Gradient overlay */}
@@ -459,6 +503,7 @@ export default function Wishlist() {
                     {/* Hover overlay */}
                     <div className="wl-card-hover-overlay">
                       <button
+                        type="button"
                         className="wl-overlay-btn"
                         onClick={() => openLightbox(dest, 0)}
                         title="View gallery"
@@ -466,6 +511,7 @@ export default function Wishlist() {
                         <ZoomIn size={15} /> Gallery
                       </button>
                       <button
+                        type="button"
                         className="wl-overlay-btn"
                         onClick={() => handleFindFlights(dest)}
                         title="Book flights"
@@ -473,6 +519,7 @@ export default function Wishlist() {
                         <Plane size={15} /> Fly There
                       </button>
                       <button
+                        type="button"
                         className="wl-overlay-btn"
                         onClick={() => handleShare(dest)}
                         title="Share"
@@ -483,8 +530,9 @@ export default function Wishlist() {
 
                     {/* Top-right: remove */}
                     <button
+                      type="button"
                       className="wl-remove-btn"
-                      onClick={() => removeFromWishlist(dest.id)}
+                      onClick={() => handleRemoveDestination(dest)}
                       title="Remove from wishlist"
                       aria-label={`Remove ${dest.name}`}
                     >
@@ -562,7 +610,10 @@ export default function Wishlist() {
                           <button
                             type="button"
                             className="wl-note-save-btn"
-                            onClick={() => setActiveNote(null)}
+                            onClick={() => {
+                              setActiveNote(null);
+                              setFeedback({ type: "success", message: `Note saved for ${dest.name}.` });
+                            }}
                           >
                             <Check size={13} /> Save Note
                           </button>
@@ -594,6 +645,13 @@ export default function Wishlist() {
                         onClick={() => openLightbox(dest, 0)}
                       >
                         <ZoomIn size={13} /> Gallery
+                      </button>
+                      <button
+                        type="button"
+                        className="wl-btn wl-btn-gallery"
+                        onClick={() => handleShare(dest)}
+                      >
+                        <Share2 size={13} /> Share
                       </button>
                     </div>
 
@@ -637,10 +695,10 @@ export default function Wishlist() {
             className="wl-lightbox-backdrop"
             onClick={(e) => { if (e.target === e.currentTarget) closeLightbox(); }}
           >
-            <div className="wl-lightbox">
+            <div className="wl-lightbox" role="dialog" aria-modal="true" aria-label={`${dest.name} photo gallery`}>
 
               {/* Close */}
-              <button className="wl-lb-close" onClick={closeLightbox}>
+              <button type="button" className="wl-lb-close" onClick={closeLightbox} aria-label="Close destination gallery">
                 <X size={20} />
               </button>
 
@@ -665,10 +723,10 @@ export default function Wishlist() {
                 {/* Prev / Next */}
                 {imgs.length > 1 && (
                   <>
-                    <button className="wl-lb-nav wl-lb-prev" onClick={lightboxPrev}>
+                    <button type="button" className="wl-lb-nav wl-lb-prev" onClick={lightboxPrev} aria-label="Previous photo">
                       <ChevronLeft size={24} />
                     </button>
-                    <button className="wl-lb-nav wl-lb-next" onClick={lightboxNext}>
+                    <button type="button" className="wl-lb-nav wl-lb-next" onClick={lightboxNext} aria-label="Next photo">
                       <ChevronRight size={24} />
                     </button>
                   </>
@@ -680,9 +738,12 @@ export default function Wishlist() {
                 <div className="wl-lb-thumbs">
                   {imgs.map((src, i) => (
                     <button
+                      type="button"
                       key={i}
                       className={`wl-lb-thumb ${i === imgIdx ? "active" : ""}`}
                       onClick={() => setLightbox((lb) => ({ ...lb, imgIdx: i }))}
+                      aria-label={`Show photo ${i + 1}`}
+                      aria-current={i === imgIdx ? "true" : undefined}
                     >
                       <img src={src.replace("w=1400", "w=200")} alt={`thumb ${i + 1}`} />
                     </button>

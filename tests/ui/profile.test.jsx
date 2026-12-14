@@ -91,4 +91,32 @@ describe('profile integration', () => {
     expect(screen.getByRole('status').textContent).toContain('Traveler profile saved.');
     expect(JSON.parse(localStorage.getItem('globego_auth_user')).email).toBe('updated@example.com');
   });
+
+  it('discards unsaved edits when the profile form is cancelled', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderProfile();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Profile' }));
+    const name = screen.getByLabelText('Full Legal Name');
+    await user.clear(name);
+    await user.type(name, 'Unsaved Name');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Profile' }));
+
+    expect(screen.getByLabelText('Full Legal Name').value).toBe('Current Traveler');
+  });
+
+  it('exposes avatar choices as labeled buttons in an accessible dialog', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderProfile();
+
+    await user.click(screen.getByRole('button', { name: 'Change avatar photo' }));
+    expect(screen.getByRole('dialog', { name: 'Choose Profile Photo' })).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Choose avatar 1' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status').textContent).toContain('Profile photo updated.');
+  });
 });

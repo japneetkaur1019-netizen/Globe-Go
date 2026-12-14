@@ -2,9 +2,7 @@
    GLOBEGO — WISHLIST PAGE (Enhanced)
    ========================================================= */
 
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap");
-
-:root {
+.wl-page {
   --primary:       #1a73e8;
   --primary-hover: #1557b0;
   --primary-light: #e8f0fe;
@@ -40,7 +38,7 @@
   --transition: 0.28s cubic-bezier(.4,0,.2,1);
 }
 
-[data-theme="dark"] {
+[data-theme="dark"] .wl-page {
   --bg-page:     #060d17;
   --card-bg:     #0e1c30;
   --text-dark:   #f1f5f9;
@@ -53,7 +51,14 @@
   --shadow-lg:   0 16px 48px rgba(0,0,0,.6);
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.wl-page,
+.wl-page *,
+.wl-page *::before,
+.wl-page *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 /* ─── PAGE ───────────────────────────────────────────────── */
 .wl-page {
@@ -61,6 +66,37 @@
   background: var(--bg-page);
   color: var(--text-dark);
   font-family: var(--font);
+}
+
+.wl-page button:focus-visible,
+.wl-page a:focus-visible,
+.wl-page input:focus-visible,
+.wl-page select:focus-visible,
+.wl-page textarea:focus-visible {
+  outline: 3px solid rgba(26, 115, 232, .55);
+  outline-offset: 2px;
+}
+
+.wl-feedback {
+  width: min(1200px, 92%);
+  margin: 16px auto;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wl-feedback--success {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.wl-feedback--error {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 
 /* ─── BANNER ─────────────────────────────────────────────── */
@@ -795,7 +831,15 @@
 /* Card actions */
 .wl-card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.wl-card-actions .wl-btn {
+  flex: 1 1 105px;
+  min-width: 0;
+  padding: 9px 10px;
+  font-size: 11px;
 }
 
 /* ─── BUTTONS ────────────────────────────────────────────── */
@@ -1033,6 +1077,7 @@
 @media (max-width: 760px) {
   .wl-banner-inner { flex-direction: column; padding: 36px 0; }
   .wl-count-bubble { width: 110px; height: 110px; }
+  .wl-stats-bar-wrap { position: static; }
   .wl-stats-bar { flex-wrap: wrap; gap: 10px; padding: 10px 0; }
   .wl-stat { padding: 0 12px; }
   .wl-stat-divider { display: none; }
@@ -1045,4 +1090,21 @@
   .wl-lb-close { top: 8px; right: 8px; }
   .wl-lb-img { max-height: 55vh; }
   .wl-bottom-actions { gap: 10px; }
+}
+
+@media (hover: none) {
+  .wl-card-hover-overlay {
+    pointer-events: none;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-page *,
+  .wl-page *::before,
+  .wl-page *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }

@@ -45,6 +45,20 @@ describe('group trip validation and settlement flow', () => {
     expect(screen.getByLabelText('Amount (₹)').getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('shows confirmation after adding a valid expense', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderGroupPage(<GroupExpenses />);
+
+    await user.selectOptions(screen.getByLabelText('Paid by'), 'Alex');
+    await user.type(screen.getByLabelText('Description'), 'Weekend dinner');
+    await user.type(screen.getByLabelText('Amount (₹)'), '1250.50');
+    await user.click(screen.getByRole('button', { name: /add expense/i }));
+
+    expect(screen.getByRole('status').textContent).toBe('Weekend dinner was added to the expense log.');
+    expect(screen.getByText('Weekend dinner')).not.toBeNull();
+  });
+
   it('requires confirmation before settling an expense and updates the open split', async () => {
     localStorage.clear();
     const user = userEvent.setup();

@@ -137,7 +137,9 @@ export default function Profile() {
   const profileMetrics = useMemo(() => {
     const trips = Array.isArray(savedTrips) ? savedTrips : [];
     const destinations = new Set(
-      trips.map((trip) => trip.destination).filter(Boolean),
+      trips
+        .map((trip) => String(trip.destination || '').trim().toLocaleLowerCase())
+        .filter(Boolean),
     );
 
     return {
@@ -193,6 +195,12 @@ export default function Profile() {
         message: error instanceof Error ? error.message : 'Unable to save your profile.',
       });
     }
+  };
+
+  const handleCancelEdit = () => {
+    setFormState({ profile: user, values: getProfileFormData(user) });
+    setFormErrorState({ profile: user, errors: {} });
+    setActiveTab('overview');
   };
 
   const handleSelectAvatar = (url) => {
@@ -272,6 +280,8 @@ export default function Profile() {
                   onClick={() => setAvatarModalOpen(true)}
                   title="Change avatar photo"
                   aria-label="Change avatar photo"
+                  aria-haspopup="dialog"
+                  aria-expanded={avatarModalOpen}
                 >
                   <Camera size={15} />
                 </button>
@@ -731,6 +741,8 @@ export default function Profile() {
                   type="text"
                   id="profile-name"
                   name="name"
+                  autoComplete="name"
+                  required
                   value={formData.name}
                   onChange={handleFormChange}
                   aria-invalid={Boolean(formErrors.name)}
@@ -745,6 +757,8 @@ export default function Profile() {
                   type="email"
                   id="profile-email"
                   name="email"
+                  autoComplete="email"
+                  required
                   value={formData.email}
                   onChange={handleFormChange}
                   aria-invalid={Boolean(formErrors.email)}
@@ -759,6 +773,7 @@ export default function Profile() {
                   type="tel"
                   id="profile-phone"
                   name="phone"
+                  autoComplete="tel"
                   value={formData.phone}
                   onChange={handleFormChange}
                   aria-invalid={Boolean(formErrors.phone)}
@@ -869,7 +884,7 @@ export default function Profile() {
                 <button
                   type="button"
                   className="btn btn-outline"
-                  onClick={() => setActiveTab('overview')}
+                  onClick={handleCancelEdit}
                 >
                   Cancel
                 </button>
@@ -975,39 +990,45 @@ export default function Profile() {
 
               <div className="toggle-switch-row">
                 <div className="toggle-info">
-                  <h4>Two-Factor Authentication (2FA)</h4>
+                  <h4 id="profile-two-factor-label">Two-Factor Authentication (2FA)</h4>
                   <p>Require an SMS/Authenticator code upon login.</p>
                 </div>
                 <input
+                  id="profile-two-factor"
                   type="checkbox"
                   className="switch-input"
                   checked={twoFactorAuth}
+                  aria-labelledby="profile-two-factor-label"
                   onChange={(e) => setTwoFactorAuth(e.target.checked)}
                 />
               </div>
 
               <div className="toggle-switch-row">
                 <div className="toggle-info">
-                  <h4>Flight Status &amp; Gate Alerts</h4>
+                  <h4 id="profile-flight-alerts-label">Flight Status &amp; Gate Alerts</h4>
                   <p>Real-time SMS and push alerts for boarding and gate changes.</p>
                 </div>
                 <input
+                  id="profile-flight-alerts"
                   type="checkbox"
                   className="switch-input"
                   checked={notificationsEnabled}
+                  aria-labelledby="profile-flight-alerts-label"
                   onChange={(e) => setNotificationsEnabled(e.target.checked)}
                 />
               </div>
 
               <div className="toggle-switch-row">
                 <div className="toggle-info">
-                  <h4>Price Drop &amp; Member Deal Alerts</h4>
+                  <h4 id="profile-price-alerts-label">Price Drop &amp; Member Deal Alerts</h4>
                   <p>Notify when prices drop on saved wishlist destinations.</p>
                 </div>
                 <input
+                  id="profile-price-alerts"
                   type="checkbox"
                   className="switch-input"
                   checked={priceAlerts}
+                  aria-labelledby="profile-price-alerts-label"
                   onChange={(e) => setPriceAlerts(e.target.checked)}
                 />
               </div>
@@ -1028,11 +1049,9 @@ export default function Profile() {
                     key={acc.id}
                     className="booking-preview-item"
                     style={{
-                      cursor: 'pointer',
                       border: user.id === acc.id ? '2px solid var(--expedia-blue)' : '1px solid var(--card-border)',
                       background: user.id === acc.id ? 'var(--pine-50)' : 'var(--cream)'
                     }}
-                    onClick={() => switchDemoAccount(acc.id)}
                   >
                     <div className="booking-preview-left">
                       <img
@@ -1053,7 +1072,12 @@ export default function Profile() {
                         ✓ Active Profile
                       </span>
                     ) : (
-                      <button type="button" className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '0.8rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                        onClick={() => switchDemoAccount(acc.id)}
+                      >
                         Switch
                       </button>
                     )}
@@ -1072,30 +1096,41 @@ export default function Profile() {
       {/* AVATAR SELECTOR MODAL */}
       {avatarModalOpen && (
         <div className="auth-modal-backdrop" onClick={() => setAvatarModalOpen(false)}>
-          <div className="auth-modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+          <div
+            className="auth-modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-avatar-dialog-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '440px' }}
+          >
             <button
               type="button"
               className="auth-modal-close-btn"
               onClick={() => setAvatarModalOpen(false)}
+              aria-label="Close profile photo selector"
             >
               <X size={18} />
             </button>
 
             <div className="auth-modal-body">
-              <h3 style={{ margin: '0 0 6px', fontSize: '1.25rem', fontWeight: 800 }}>Choose Profile Photo</h3>
+              <h3 id="profile-avatar-dialog-title" style={{ margin: '0 0 6px', fontSize: '1.25rem', fontWeight: 800 }}>Choose Profile Photo</h3>
               <p style={{ fontSize: '0.86rem', color: 'var(--ink-500)', margin: '0 0 16px' }}>
                 Select one of our curated traveler avatars or provide a custom image URL:
               </p>
 
               <div className="avatar-presets-grid">
                 {avatarPresets.map((presetUrl, idx) => (
-                  <div
+                  <button
+                    type="button"
                     key={idx}
                     className={`avatar-preset-item ${user.avatar === presetUrl ? 'selected' : ''}`}
                     onClick={() => handleSelectAvatar(presetUrl)}
+                    aria-label={`Choose avatar ${idx + 1}`}
+                    aria-pressed={user.avatar === presetUrl}
                   >
                     <img src={presetUrl} alt={`Avatar option ${idx + 1}`} />
-                  </div>
+                  </button>
                 ))}
               </div>
 

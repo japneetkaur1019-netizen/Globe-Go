@@ -97,6 +97,7 @@ export default function GroupExpenses() {
   const [expenseAmount, setExpenseAmount]     = useState("");
   const [expenseError, setExpenseError] = useState("");
   const [expenseErrorField, setExpenseErrorField] = useState("");
+  const [expenseSuccess, setExpenseSuccess] = useState("");
   const [settlementToConfirm, setSettlementToConfirm] = useState(null);
 
   /* Filter helpers that modify URL query params */
@@ -118,7 +119,7 @@ export default function GroupExpenses() {
     const next = new URLSearchParams(searchParams);
     if (query) next.set("q", query);
     else next.delete("q");
-    setSearchParams(next);
+    setSearchParams(next, { replace: true });
   }
 
   function clearAllFilters() {
@@ -136,7 +137,7 @@ export default function GroupExpenses() {
   }, [expenses, activeCategoryFilter, activeMemberFilter, activeQueryFilter]);
 
   const filteredTotal = useMemo(() => {
-    return filteredExpenses.reduce((s, e) => s + e.amount, 0);
+    return filteredExpenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
   }, [filteredExpenses]);
 
   /* Form handler */
@@ -153,6 +154,7 @@ export default function GroupExpenses() {
     const error = validateExpenseInput(newExpense, members);
     if (error) {
       setExpenseError(error);
+      setExpenseSuccess("");
       setExpenseErrorField(!members.includes(expensePerson) ? "person" : "amount");
       return;
     }
@@ -160,6 +162,7 @@ export default function GroupExpenses() {
     addExpense(newExpense);
     setExpenseError("");
     setExpenseErrorField("");
+    setExpenseSuccess(`${newExpense.title} was added to the expense log.`);
 
     setExpenseTitle("");
     setExpenseAmount("");
@@ -190,12 +193,14 @@ export default function GroupExpenses() {
               <select
                 id="expense-person"
                 value={expensePerson}
+                aria-label="Paid by"
                 aria-invalid={expenseErrorField === "person"}
                 aria-describedby={expenseErrorField === "person" ? "expense-form-error" : undefined}
                 onChange={(e) => {
                   setExpensePerson(e.target.value);
                   setExpenseError("");
                   setExpenseErrorField("");
+                  setExpenseSuccess("");
                 }}
                 required
               >
@@ -214,8 +219,12 @@ export default function GroupExpenses() {
                 id="expense-title"
                 type="text"
                 placeholder="e.g. Resort Booking, Dinner at Fisherman's Cove…"
+                maxLength={100}
                 value={expenseTitle}
-                onChange={(e) => setExpenseTitle(e.target.value)}
+                onChange={(e) => {
+                  setExpenseTitle(e.target.value);
+                  setExpenseSuccess("");
+                }}
               />
             </div>
 
@@ -224,7 +233,10 @@ export default function GroupExpenses() {
               <select
                 id="expense-category"
                 value={expenseCategory}
-                onChange={(e) => setExpenseCategory(e.target.value)}
+                onChange={(e) => {
+                  setExpenseCategory(e.target.value);
+                  setExpenseSuccess("");
+                }}
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -249,6 +261,7 @@ export default function GroupExpenses() {
                   setExpenseAmount(e.target.value);
                   setExpenseError("");
                   setExpenseErrorField("");
+                  setExpenseSuccess("");
                 }}
                 required
               />
@@ -263,6 +276,11 @@ export default function GroupExpenses() {
             {expenseError && (
               <p className="gp-form-error gp-expense-form-error" id="expense-form-error" role="alert">
                 {expenseError}
+              </p>
+            )}
+            {expenseSuccess && (
+              <p className="gp-form-success gp-expense-form-error" role="status">
+                {expenseSuccess}
               </p>
             )}
           </form>
@@ -287,6 +305,7 @@ export default function GroupExpenses() {
               type="text"
               placeholder="Search expenses..."
               value={activeQueryFilter}
+              aria-label="Search expenses"
               onChange={(e) => setQueryFilter(e.target.value)}
               style={{
                 width: "100%",
@@ -301,7 +320,7 @@ export default function GroupExpenses() {
           </div>
 
           {/* Category Filter Pills */}
-          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+          <div role="group" aria-label="Filter expenses by category" style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>
               Category:
             </span>
@@ -309,6 +328,7 @@ export default function GroupExpenses() {
               type="button"
               className={`gp-voting-chip ${!activeCategoryFilter ? "active" : ""}`}
               onClick={() => setCategoryFilter("")}
+              aria-pressed={!activeCategoryFilter}
               style={{ fontSize: "11px", padding: "4px 10px" }}
             >
               All
@@ -319,6 +339,7 @@ export default function GroupExpenses() {
                 type="button"
                 className={`gp-voting-chip ${activeCategoryFilter === cat ? "active" : ""}`}
                 onClick={() => setCategoryFilter(activeCategoryFilter === cat ? "" : cat)}
+                aria-pressed={activeCategoryFilter === cat}
                 style={{ fontSize: "11px", padding: "4px 10px" }}
               >
                 {cat}
@@ -334,6 +355,7 @@ export default function GroupExpenses() {
               </span>
               <select
                 value={activeMemberFilter}
+                aria-label="Filter expenses by payer"
                 onChange={(e) => setMemberFilter(e.target.value)}
                 style={{
                   padding: "5px 10px",
@@ -549,8 +571,8 @@ export default function GroupExpenses() {
           </div>
         ) : (
           <div className="gp-settlement-list">
-            {settlements.map((s, i) => (
-              <div className="gp-settlement-card" key={i}>
+            {settlements.map((s) => (
+              <div className="gp-settlement-card" key={`${s.from}-${s.to}`}>
                 <div className="gp-settle-from">
                   <Avatar name={s.from} size={44} />
                   <div>

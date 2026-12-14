@@ -13,7 +13,6 @@
 import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import {
-  ShieldCheck,
   Award,
   Sparkles,
   FileText,
@@ -23,20 +22,11 @@ import {
   Trash2,
   Plus,
   Coins,
-  ArrowUpRight,
   Gift,
-  Bell,
   Lock,
-  Calendar,
-  AlertCircle,
-  ExternalLink,
   Zap,
-  Tag,
   Phone,
   Mail,
-  Plane,
-  Eye,
-  Check,
 } from 'lucide-react';
 import {
   addDocument,

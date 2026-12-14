@@ -131,4 +131,21 @@ describe('wishlist filters, synchronization and weather', () => {
     expect(screen.getByText(/coordinates are missing/i)).not.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('confirms quick-add and displays sharing errors without an unhandled rejection', async () => {
+    stubWeatherSuccess();
+    vi.stubGlobal('navigator', {
+      share: vi.fn().mockRejectedValue(new Error('Share unavailable.')),
+    });
+    const user = userEvent.setup();
+    renderWishlist([]);
+
+    await user.type(screen.getByRole('textbox', { name: 'Search destinations' }), 'Paris');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Paris was added to your wishlist.')).not.toBeNull();
+
+    const shareButtons = screen.getAllByRole('button', { name: 'Share' });
+    await user.click(shareButtons[shareButtons.length - 1]);
+    expect((await screen.findByRole('alert')).textContent).toContain('Share unavailable.');
+  });
 });

@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProvider } from '../../src/context/AppContext.jsx';
 import { AuthProvider } from '../../src/context/AuthContext.jsx';
-import Navbar from '../../src/components/Navbar.jsx';
 import AppLayout from '../../src/layouts/AppLayout.jsx';
 
 afterEach(() => {
@@ -13,21 +12,8 @@ afterEach(() => {
 });
 
 describe('navbar notification center', () => {
-  function renderNavbar() {
+  function renderAppLayout() {
     return render(
-      <MemoryRouter>
-        <AppProvider>
-          <AuthProvider>
-            <Navbar />
-          </AuthProvider>
-        </AppProvider>
-      </MemoryRouter>,
-    );
-  }
-
-  it('keeps the notification center available through the shared app layout', () => {
-    localStorage.clear();
-    render(
       <MemoryRouter>
         <AppProvider>
           <AuthProvider>
@@ -40,6 +26,11 @@ describe('navbar notification center', () => {
         </AppProvider>
       </MemoryRouter>,
     );
+  }
+
+  it('keeps the notification center available through the shared app layout', () => {
+    localStorage.clear();
+    renderAppLayout();
 
     expect(screen.getByRole('button', { name: /notifications, 1 unread/i })).not.toBeNull();
     expect(screen.getByText('Route content')).not.toBeNull();
@@ -49,7 +40,7 @@ describe('navbar notification center', () => {
     localStorage.clear();
     const user = userEvent.setup();
 
-    renderNavbar();
+    renderAppLayout();
 
     const trigger = screen.getByRole('button', { name: /notifications, 1 unread/i });
     await user.click(trigger);
@@ -65,7 +56,7 @@ describe('navbar notification center', () => {
   it('marks a single notification as read and updates the unread count', async () => {
     localStorage.clear();
     const user = userEvent.setup();
-    renderNavbar();
+    renderAppLayout();
 
     await user.click(screen.getByRole('button', { name: /notifications, 1 unread/i }));
     await user.click(screen.getByRole('button', { name: 'Mark Welcome to GlobeGo as read' }));
@@ -77,7 +68,7 @@ describe('navbar notification center', () => {
   it('supports searching and filtering notifications by unread status', async () => {
     localStorage.clear();
     const user = userEvent.setup();
-    renderNavbar();
+    renderAppLayout();
 
     await user.click(screen.getByRole('button', { name: /notifications, 1 unread/i }));
     await user.type(screen.getByRole('textbox', { name: 'Search notifications' }), 'Tokyo');
@@ -90,7 +81,7 @@ describe('navbar notification center', () => {
   it('closes the notification and mobile navigation dropdowns on Escape or outside click', async () => {
     localStorage.clear();
     const user = userEvent.setup();
-    renderNavbar();
+    renderAppLayout();
 
     const notificationTrigger = screen.getByRole('button', { name: /notifications, 1 unread/i });
     await user.click(notificationTrigger);

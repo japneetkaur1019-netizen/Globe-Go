@@ -6,7 +6,6 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import NotificationCenter from './NotificationCenter.jsx';
 import './Navbar.css';
 
 const NAV_ITEMS = [
@@ -18,7 +17,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard' },
 ];
 
-export default function Navbar() {
+export default function Navbar({ notificationCenter }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
@@ -91,7 +90,7 @@ export default function Navbar() {
 
       {/* Right Action Links */}
       <div className="navbar-right-actions">
-        <NotificationCenter />
+        {notificationCenter}
         <nav className="nav-account-links" aria-label="Account">
           {accountLinks.map(({ to, label }) => (
             <NavLink key={to} to={to} className="navbar-pill-link">{label}</NavLink>

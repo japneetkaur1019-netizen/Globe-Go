@@ -390,6 +390,58 @@
   font-weight: 750;
 }
 
+.category-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 10px;
+}
+
+.wishlist-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 5px 11px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+
+  background: var(--primary-light);
+
+  color: var(--primary);
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.clear-all-filters-btn {
+  padding: 5px 12px;
+
+  border: 1px solid var(--primary);
+  border-radius: var(--pill);
+
+  background: var(--card-bg);
+
+  color: var(--primary);
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.clear-all-filters-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
 .category-count {
   color: var(--text-muted);
 
@@ -972,7 +1024,7 @@
     align-items: flex-start;
     flex-direction: column;
 
-    gap: 4px;
+    gap: 8px;
   }
 
   .category-pills {

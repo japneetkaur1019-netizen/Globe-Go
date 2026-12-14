@@ -59,10 +59,15 @@ export default function Explore() {
 
   const { showToast } = useApp();
   const {
+    wishlist,
     addToWishlist,
     removeFromWishlist,
     isInWishlist
   } = useWishlist();
+
+  const wishlistCount = Array.isArray(wishlist) ? wishlist.length : 0;
+  const hasActiveFilters =
+    search !== "" || category !== "All" || sortBy !== "rating";
 
   /* =========================================================
      FILTER + SORT DESTINATIONS
@@ -265,9 +270,25 @@ export default function Explore() {
               Explore by travel interest
             </h3>
 
-            <span className="category-count">
-              {filteredDestinations.length} places available
-            </span>
+            <div className="category-meta">
+              <span className="wishlist-count-pill">
+                <Heart size={13} /> Wishlist: {wishlistCount}
+              </span>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="clear-all-filters-btn"
+                  onClick={handleResetFilters}
+                >
+                  Clear All Filters
+                </button>
+              )}
+
+              <span className="category-count">
+                {filteredDestinations.length} places available
+              </span>
+            </div>
 
           </div>
 

@@ -128,6 +128,92 @@
   font-weight: 600;
 }
 
+/* --- Quick Actions Shortcut Bar --- */
+.dash-quick-actions-section {
+  margin-bottom: 32px;
+}
+
+.dash-quick-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.dash-quick-action-btn {
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  min-width: 0;
+  transition: border-color var(--transition-fast, 150ms ease), transform var(--transition-fast, 150ms ease);
+}
+
+.dash-quick-action-btn:hover,
+.dash-quick-action-btn:focus-visible {
+  border-color: var(--primary, #1a73e8);
+  transform: translateY(-1px);
+}
+
+.dash-quick-action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-quick-icon--pink {
+  background: #fff1f2;
+  color: #e11d48;
+}
+
+.dash-quick-icon--green {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+[data-theme="dark"] .dash-quick-icon--pink {
+  background: rgba(225, 29, 72, 0.18);
+  color: #fda4af;
+}
+
+[data-theme="dark"] .dash-quick-icon--green {
+  background: rgba(22, 163, 74, 0.2);
+  color: #86efac;
+}
+
+.dash-quick-action-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-quick-action-text strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.dash-quick-action-text span {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+}
+
+.dash-quick-action-arrow {
+  color: var(--ink-500);
+  flex-shrink: 0;
+}
+
 /* --- Section Layout & Shared Headers --- */
 .dash-section {
   margin-bottom: 40px;
@@ -335,6 +421,84 @@
 }
 
 /* --- Travel Bucket List --- */
+.dash-progress-wrap {
+  margin-bottom: 12px;
+}
+
+.dash-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--ink-500);
+  margin-bottom: 6px;
+}
+
+.dash-progress-meta strong {
+  color: #16a34a;
+  font-weight: 800;
+}
+
+[data-theme="dark"] .dash-progress-meta strong {
+  color: #86efac;
+}
+
+.dash-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pine-100, #e2e8f0);
+  overflow: hidden;
+}
+
+.dash-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #16a34a;
+  transition: width var(--transition-med, 250ms ease);
+}
+
+.dash-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dash-filter-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--off-white, #f8fafc);
+  color: var(--ink-700, #334155);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+}
+
+.dash-filter-pill:hover {
+  border-color: var(--primary, #1a73e8);
+  color: var(--primary, #1a73e8);
+}
+
+.dash-filter-pill.active {
+  background: var(--primary, #1a73e8);
+  border-color: var(--primary, #1a73e8);
+  color: #ffffff;
+}
+
+.dash-bucket-empty {
+  margin: 0;
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--ink-500);
+  background: var(--pine-50, #f8fafc);
+  border-radius: var(--radius-md);
+}
+
 .dash-bucket-scroll {
   display: flex;
   flex-direction: column;
@@ -630,6 +794,12 @@
 @media (min-width: 560px) {
   .dash-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 640px) {
+  .dash-quick-actions-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

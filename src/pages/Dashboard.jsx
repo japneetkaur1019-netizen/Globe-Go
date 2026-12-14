@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Plane,
   Globe,
+  Compass,
   Heart,
   Wallet,
   Clock,
@@ -35,6 +36,7 @@ function formatDate(iso) {
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const { stats, savedTrips } = useApp();
   const { wishlist, removeFromWishlist } = useWishlist();
 
@@ -48,6 +50,7 @@ export default function Dashboard() {
   });
   const [newGoalInput, setNewGoalInput] = useState('');
   const [goalError, setGoalError] = useState('');
+  const [goalFilter, setGoalFilter] = useState('all');
   const goalInputRef = useRef(null);
 
   useEffect(() => {
@@ -112,6 +115,42 @@ export default function Dashboard() {
     () => bucketList.filter((b) => b.done).length,
     [bucketList]
   );
+  const totalGoalsCount = bucketList.length;
+  const completionPercent =
+    totalGoalsCount === 0 ? 0 : Math.round((doneGoalsCount / totalGoalsCount) * 100);
+
+  const filteredBucketList = useMemo(() => {
+    if (goalFilter === 'completed') return bucketList.filter((item) => item.done);
+    if (goalFilter === 'pending') return bucketList.filter((item) => !item.done);
+    return bucketList;
+  }, [bucketList, goalFilter]);
+
+  const quickActions = [
+    {
+      key: 'explore',
+      label: 'Explore Destinations',
+      sub: 'Browse curated places',
+      to: '/explore',
+      icon: <Compass size={18} />,
+      tone: 'blue',
+    },
+    {
+      key: 'wishlist',
+      label: 'My Wishlist',
+      sub: `${wishlist.length} saved ${wishlist.length === 1 ? 'stay' : 'stays'}`,
+      to: '/wishlist',
+      icon: <Heart size={18} />,
+      tone: 'pink',
+    },
+    {
+      key: 'plan',
+      label: 'Plan a Trip',
+      sub: 'Build day-by-day itinerary',
+      to: '/group/itinerary',
+      icon: <Plane size={18} />,
+      tone: 'green',
+    },
+  ];
 
   const quickStats = [
     { key: 'trips', icon: <Plane size={22} color="#006ce4" />, label: 'Planned Trips', value: stats.trips },
@@ -161,6 +200,29 @@ export default function Dashboard() {
           </div>
         ))}
       </div>
+
+      {/* Dashboard Quick Actions */}
+      <section className="dash-section dash-quick-actions-section" aria-label="Quick actions">
+        <div className="dash-quick-actions-grid">
+          {quickActions.map((action) => (
+            <button
+              key={action.key}
+              type="button"
+              className="dash-quick-action-btn"
+              onClick={() => navigate(action.to)}
+            >
+              <span className={`dash-quick-action-icon dash-quick-icon--${action.tone}`}>
+                {action.icon}
+              </span>
+              <span className="dash-quick-action-text">
+                <strong>{action.label}</strong>
+                <span>{action.sub}</span>
+              </span>
+              <ArrowRight size={16} className="dash-quick-action-arrow" />
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Wishlist & Travel Bucket List Section */}
       <section className="dash-section">
@@ -250,43 +312,91 @@ export default function Dashboard() {
                 Travel Bucket List
               </h3>
               <span className="badge dash-pill-badge dash-pill-badge--green">
-                {doneGoalsCount}/{bucketList.length} Done
+                {doneGoalsCount}/{totalGoalsCount} Done
               </span>
             </div>
 
-            <div className="dash-bucket-scroll">
-              {bucketList.map((item) => (
+            <div className="dash-progress-wrap">
+              <div className="dash-progress-meta">
+                <span>
+                  {doneGoalsCount}/{totalGoalsCount} goals completed
+                </span>
+                <strong>{completionPercent}%</strong>
+              </div>
+              <div
+                className="dash-progress-track"
+                role="progressbar"
+                aria-label="Travel bucket list progress"
+                aria-valuenow={completionPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
                 <div
-                  key={item.id}
-                  className={`dash-bucket-row${item.done ? ' done' : ''}`}
+                  className="dash-progress-fill"
+                  style={{ width: `${completionPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="dash-filter-pills" role="group" aria-label="Filter travel bucket list">
+              {[
+                { key: 'all', label: 'All' },
+                { key: 'completed', label: 'Completed' },
+                { key: 'pending', label: 'Pending' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`dash-filter-pill${goalFilter === tab.key ? ' active' : ''}`}
+                  aria-pressed={goalFilter === tab.key}
+                  onClick={() => setGoalFilter(tab.key)}
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleGoal(item.id)}
-                    aria-pressed={item.done}
-                    aria-label={`${item.done ? 'Mark as not done' : 'Mark as done'}: ${item.text}`}
-                    className="dash-bucket-toggle"
-                  >
-                    {item.done ? (
-                      <CheckSquare size={17} color="#16a34a" className="dash-bucket-icon" />
-                    ) : (
-                      <Square size={17} color="#94a3b8" className="dash-bucket-icon" />
-                    )}
-                    <span className="dash-bucket-text">
-                      {item.icon} {item.text}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeGoal(item.id)}
-                    title="Delete goal"
-                    aria-label={`Delete goal: ${item.text}`}
-                    className="dash-trash-btn dash-trash-btn--compact"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                  {tab.label}
+                </button>
               ))}
+            </div>
+
+            <div className="dash-bucket-scroll">
+              {filteredBucketList.length === 0 ? (
+                <p className="dash-bucket-empty">
+                  {totalGoalsCount === 0
+                    ? 'No travel goals yet. Add your first dream destination below.'
+                    : `No ${goalFilter} goals right now.`}
+                </p>
+              ) : (
+                filteredBucketList.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`dash-bucket-row${item.done ? ' done' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleGoal(item.id)}
+                      aria-pressed={item.done}
+                      aria-label={`${item.done ? 'Mark as not done' : 'Mark as done'}: ${item.text}`}
+                      className="dash-bucket-toggle"
+                    >
+                      {item.done ? (
+                        <CheckSquare size={17} color="#16a34a" className="dash-bucket-icon" />
+                      ) : (
+                        <Square size={17} color="#94a3b8" className="dash-bucket-icon" />
+                      )}
+                      <span className="dash-bucket-text">
+                        {item.icon} {item.text}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeGoal(item.id)}
+                      title="Delete goal"
+                      aria-label={`Delete goal: ${item.text}`}
+                      className="dash-trash-btn dash-trash-btn--compact"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
 
             <form onSubmit={addGoal} noValidate className="dash-bucket-form">

@@ -90,7 +90,19 @@ export function AppProvider({ children }) {
 
   const markNotificationsRead = useCallback(() => {
     setNotifications((prev) => {
+      if (prev.every((notification) => notification.read)) return prev;
       const next = prev.map((n) => ({ ...n, read: true }));
+      writeJSON(NOTIFICATIONS_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const markNotificationRead = useCallback((id) => {
+    setNotifications((prev) => {
+      if (!prev.some((notification) => notification.id === id && !notification.read)) return prev;
+      const next = prev.map((notification) =>
+        notification.id === id ? { ...notification, read: true } : notification
+      );
       writeJSON(NOTIFICATIONS_KEY, next);
       return next;
     });
@@ -152,13 +164,14 @@ export function AppProvider({ children }) {
     removeTrip,
     notifications,
     addNotification,
+    markNotificationRead,
     markNotificationsRead,
     notifyTripUpdated,
     notifyBudgetUpdated,
     toast,
     showToast,
     stats,
-  }), [preferences, updatePreferences, theme, setTheme, savedTrips, saveTrip, removeTrip, notifications, addNotification, markNotificationsRead, notifyTripUpdated, notifyBudgetUpdated, toast, showToast, stats]);
+  }), [preferences, updatePreferences, theme, setTheme, savedTrips, saveTrip, removeTrip, notifications, addNotification, markNotificationRead, markNotificationsRead, notifyTripUpdated, notifyBudgetUpdated, toast, showToast, stats]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

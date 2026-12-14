@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   Compass,
@@ -22,9 +22,37 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const mobileMenuRef = useRef(null);
+  const mobileMenuButtonRef = useRef(null);
   const accountLinks = isAuthenticated
     ? [{ to: '/profile', label: 'Profile' }]
     : [{ to: '/login', label: 'Log in' }, { to: '/signup', label: 'Sign up' }];
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+
+    const onPointerDown = (event) => {
+      if (
+        !mobileMenuRef.current?.contains(event.target) &&
+        !mobileMenuButtonRef.current?.contains(event.target)
+      ) {
+        setMobileOpen(false);
+      }
+    };
+    const onEscape = (event) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        mobileMenuButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [mobileOpen]);
 
   function signOut() {
     logout();
@@ -73,9 +101,10 @@ export default function Navbar() {
 
         {/* Mobile Menu Toggle Button */}
         <button
+          ref={mobileMenuButtonRef}
           type="button"
           className="navbar-icon-btn mobile-menu-btn"
-          onClick={() => setMobileOpen(!mobileOpen)}
+          onClick={() => setMobileOpen((isOpen) => !isOpen)}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
@@ -85,14 +114,13 @@ export default function Navbar() {
       </div>
 
       {/* Mobile Navigation Dropdown */}
-      <nav id="mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation"
+      <nav
+        ref={mobileMenuRef}
+        id="mobile-navigation"
+        className="mobile-nav-panel"
+        aria-label="Mobile navigation"
         hidden={!mobileOpen}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            setMobileOpen(false);
-            event.currentTarget.closest('header')?.querySelector('.mobile-menu-btn')?.focus();
-          }
-        }}>
+      >
           {[...NAV_ITEMS, ...accountLinks].map((item) => (
             <NavLink
               key={item.to}

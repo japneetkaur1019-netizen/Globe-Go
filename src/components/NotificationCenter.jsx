@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   Bell, Sparkles, Tag, Heart, BookmarkCheck, Calendar, DollarSign,
-  Info, Plane, X, CheckCheck, Search, ArrowRight, Clock3
+  Info, Plane, X, Check, CheckCheck, Search, ArrowRight, Clock3
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import './NotificationCenter.css';
@@ -43,12 +43,13 @@ function timeAgo(iso) {
 }
 
 export default function NotificationCenter() {
-  const { notifications = [], markNotificationsRead } = useApp();
+  const { notifications = [], markNotificationRead, markNotificationsRead } = useApp();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
   const ref = useRef(null);
+  const triggerRef = useRef(null);
 
   const unread = notifications.filter((n) => !n.read).length;
 
@@ -64,40 +65,50 @@ export default function NotificationCenter() {
       .sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
   }, [notifications, filter, query]);
 
+  const close = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    setSelected(null);
+    if (restoreFocus) triggerRef.current?.focus();
+  }, []);
+
   useEffect(() => {
-    const onClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false);
-        setSelected(null);
+    const onPointerDown = (event) => {
+      if (ref.current && !ref.current.contains(event.target)) {
+        close();
       }
     };
-
     const onEscape = (e) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        setSelected(null);
+      if (e.key === 'Escape' && open) {
+        close(true);
       }
     };
 
-    document.addEventListener('mousedown', onClick);
+    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onEscape);
 
     return () => {
-      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onEscape);
     };
-  }, []);
+  }, [close, open]);
 
-  const toggle = () => setOpen((wasOpen) => !wasOpen);
+  const toggle = () => {
+    if (open) setSelected(null);
+    setOpen(!open);
+  };
 
   return (
     <div className="notification-center" ref={ref}>
       <button
+        ref={triggerRef}
         type="button"
         className={`navbar-icon-btn notification-trigger ${open ? 'is-open' : ''}`}
         onClick={toggle}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         title="Notifications"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls="notification-panel"
       >
         <Bell size={18} />
         {unread > 0 && (
@@ -109,7 +120,7 @@ export default function NotificationCenter() {
       </button>
 
       {open && (
-        <div className="notification-panel">
+        <div className="notification-panel" id="notification-panel" role="dialog" aria-label="Notification center">
           <div className="notification-panel__hero">
             <div className="notification-hero-image">
               <img
@@ -127,7 +138,7 @@ export default function NotificationCenter() {
               <button
                 type="button"
                 className="notification-close"
-                onClick={() => setOpen(false)}
+                onClick={() => close(true)}
                 aria-label="Close notifications"
               >
                 <X size={16} />
@@ -166,11 +177,12 @@ export default function NotificationCenter() {
               )}
             </div>
 
-            <div className="notification-filters" role="tablist" aria-label="Notification filters">
+            <div className="notification-filters" role="group" aria-label="Notification filters">
               <button
                 type="button"
                 className={filter === 'all' ? 'active' : ''}
                 onClick={() => setFilter('all')}
+                aria-pressed={filter === 'all'}
               >
                 All
               </button>
@@ -178,6 +190,7 @@ export default function NotificationCenter() {
                 type="button"
                 className={filter === 'unread' ? 'active' : ''}
                 onClick={() => setFilter('unread')}
+                aria-pressed={filter === 'unread'}
               >
                 Unread {unread > 0 && <b>{unread}</b>}
               </button>
@@ -203,35 +216,48 @@ export default function NotificationCenter() {
               </div>
             ) : (
               filteredNotifications.map((n) => (
-                <button
-                  type="button"
-                  key={n.id}
-                  className={`notification-item ${n.read ? '' : 'is-unread'}`}
-                  onClick={() => setSelected(selected?.id === n.id ? null : n)}
-                >
-                  <span className={`notification-icon ${getTypeClass(n.iconType)}`}>
-                    {getIcon(n.iconType)}
-                  </span>
-
-                  <span className="notification-item__content">
-                    <span className="notification-item__top">
-                      <strong>{n.title}</strong>
-                      {!n.read && <i aria-label="Unread notification" />}
-                    </span>
-                    <span className="notification-item__body">{n.body}</span>
-                    <span className="notification-item__meta">
-                      <Clock3 size={12} /> {timeAgo(n.time)}
+                <div className="notification-entry" key={n.id}>
+                  <button
+                    type="button"
+                    className={`notification-item ${n.read ? '' : 'is-unread'}`}
+                    onClick={() => setSelected(selected?.id === n.id ? null : n)}
+                    aria-expanded={selected?.id === n.id}
+                  >
+                    <span className={`notification-icon ${getTypeClass(n.iconType)}`}>
+                      {getIcon(n.iconType)}
                     </span>
 
-                    {selected?.id === n.id && (
-                      <span className="notification-item__expanded">
-                        <span>Travel update</span>
-                        <small>Tap to explore this notification in your GlobeGo journey.</small>
-                        <ArrowRight size={14} />
+                    <span className="notification-item__content">
+                      <span className="notification-item__top">
+                        <strong>{n.title}</strong>
+                        {!n.read && <i aria-label="Unread notification" />}
                       </span>
-                    )}
-                  </span>
-                </button>
+                      <span className="notification-item__body">{n.body}</span>
+                      <span className="notification-item__meta">
+                        <Clock3 size={12} /> {timeAgo(n.time)}
+                      </span>
+
+                      {selected?.id === n.id && (
+                        <span className="notification-item__expanded">
+                          <span>Travel update</span>
+                          <small>Tap to explore this notification in your GlobeGo journey.</small>
+                          <ArrowRight size={14} />
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  {!n.read && (
+                    <button
+                      type="button"
+                      className="notification-mark-read"
+                      onClick={() => markNotificationRead(n.id)}
+                      aria-label={`Mark ${n.title} as read`}
+                    >
+                      <Check size={15} />
+                      <span>Mark read</span>
+                    </button>
+                  )}
+                </div>
               ))
             )}
           </div>

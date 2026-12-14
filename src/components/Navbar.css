@@ -18,6 +18,10 @@
   display: none;
 }
 
+.app-navbar .mobile-nav-panel {
+  overscroll-behavior: contain;
+}
+
 @media (max-width: 1024px) {
   .nav-account-links {
     display: none;
@@ -26,5 +30,26 @@
   .app-navbar .mobile-nav-panel {
     max-height: calc(100dvh - 68px);
     overflow-y: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-navbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .app-navbar .brand {
+    gap: 7px;
+    font-size: 1.15rem;
+  }
+
+  .app-navbar .brand-icon-box {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-navbar .navbar-right-actions {
+    gap: 6px;
   }
 }

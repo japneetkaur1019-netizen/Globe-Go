@@ -162,3 +162,44 @@ describe('Explore — Wishlist and Flight navigation', () => {
     expect(screen.getByText('Prefill: Paris')).not.toBeNull();
   });
 });
+
+describe('Explore — Wishlist counter and Clear All Filters', () => {
+  it('updates the Wishlist counter immediately when destinations are added or removed', async () => {
+    const user = userEvent.setup();
+    renderExplore();
+
+    expect(screen.getByText(/Wishlist:\s*0/)).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Add Paris to wishlist' }));
+    expect(screen.getByText(/Wishlist:\s*1/)).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Remove Paris from wishlist' }));
+    expect(screen.getByText(/Wishlist:\s*0/)).not.toBeNull();
+  });
+
+  it('shows Clear All Filters only when active and resets search, category, sort, and URL', async () => {
+    const user = userEvent.setup();
+    renderExplore();
+
+    expect(screen.queryByRole('button', { name: 'Clear All Filters' })).toBeNull();
+
+    const searchInput = screen.getByLabelText('Search destinations or countries');
+    const sortSelect = screen.getByLabelText('Sort destinations');
+
+    await user.type(searchInput, 'Tokyo');
+    await user.click(screen.getByRole('button', { name: 'Adventure' }));
+    await user.selectOptions(sortSelect, 'price-low');
+
+    expect(screen.getByRole('button', { name: 'Clear All Filters' })).not.toBeNull();
+    expect(screen.getByText('Route: /explore?q=Tokyo')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Clear All Filters' }));
+
+    expect(screen.queryByRole('button', { name: 'Clear All Filters' })).toBeNull();
+    expect(searchInput.value).toBe('');
+    expect(sortSelect.value).toBe('rating');
+    expect(screen.getByRole('button', { name: 'All' }).className).toContain('active');
+    expect(screen.getByText('Route: /explore')).not.toBeNull();
+    expect(screen.getByText(`${destinations.length} places available`)).not.toBeNull();
+  });
+});

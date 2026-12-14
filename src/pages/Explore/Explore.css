@@ -769,28 +769,11 @@
 }
 
 
-/* AI PLAN */
-
-.btn-plan-ai {
-  border: 1px solid #cfe0ff;
-
-  background: var(--primary-light);
-
-  color: var(--primary);
-}
-
-.btn-plan-ai:hover {
-  border-color: var(--primary);
-
-  background: #dceaff;
-
-  transform: translateY(-1px);
-}
-
-
 /* FLIGHTS */
 
 .btn-flights {
+  width: 100%;
+
   border: 1px solid var(--primary);
 
   background: var(--primary);

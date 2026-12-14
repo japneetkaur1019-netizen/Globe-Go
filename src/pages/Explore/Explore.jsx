@@ -5,13 +5,13 @@ import {
   Heart,
   Star,
   MapPin,
-  Sparkles,
   Plane,
   SlidersHorizontal,
   Compass
 } from "lucide-react";
 
 import destinations from "../../data/destination";
+import { useApp } from "../../context/AppContext";
 import { useWishlist } from "../../context/WishlistContext";
 
 import "./Explore.css";
@@ -57,6 +57,7 @@ export default function Explore() {
   const [category, setCategory] = useState("All");
   const [sortBy, setSortBy] = useState("rating");
 
+  const { showToast } = useApp();
   const {
     addToWishlist,
     removeFromWishlist,
@@ -124,6 +125,20 @@ export default function Explore() {
   };
 
   /* =========================================================
+     WISHLIST TOGGLE
+     ========================================================= */
+
+  const handleToggleWishlist = (destination, saved) => {
+    if (saved) {
+      removeFromWishlist(destination.id);
+      showToast("Removed from wishlist", destination.name, "Heart");
+    } else {
+      addToWishlist(destination);
+      showToast("Saved to wishlist", destination.name, "Heart");
+    }
+  };
+
+  /* =========================================================
      RENDER
      ========================================================= */
 
@@ -183,6 +198,7 @@ export default function Explore() {
 
             <input
               type="text"
+              aria-label="Search destinations or countries"
               placeholder="Search destinations or countries (e.g. Paris, Tokyo, Bali)..."
               value={search}
               onChange={(e) =>
@@ -379,23 +395,7 @@ export default function Explore() {
                             ? `Remove ${destination.name} from wishlist`
                             : `Add ${destination.name} to wishlist`
                         }
-                        onClick={() => {
-
-                          if (saved) {
-
-                            removeFromWishlist(
-                              destination.id
-                            );
-
-                          } else {
-
-                            addToWishlist(
-                              destination
-                            );
-
-                          }
-
-                        }}
+                        onClick={() => handleToggleWishlist(destination, saved)}
                       >
 
                         <Heart
@@ -498,7 +498,6 @@ export default function Explore() {
                             className="btn-card btn-flights"
                             onClick={() => handleFindFlights(destination)}
                             title="Search flights"
-                            style={{ width: '100%', justifyContent: 'center' }}
                           >
                             <Plane size={14} /> Book Flights
                           </button>

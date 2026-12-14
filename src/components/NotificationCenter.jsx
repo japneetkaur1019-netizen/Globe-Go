@@ -88,12 +88,7 @@ export default function NotificationCenter() {
     };
   }, []);
 
-  const toggle = () => {
-    setOpen((wasOpen) => {
-      if (!wasOpen && unread > 0) markNotificationsRead();
-      return !wasOpen;
-    });
-  };
+  const toggle = () => setOpen((wasOpen) => !wasOpen);
 
   return (
     <div className="notification-center" ref={ref}>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -15,7 +15,6 @@ import {
   Briefcase,
   Camera,
   Edit3,
-  LogOut,
   CheckCircle,
   Clock,
   BookmarkCheck,
@@ -23,7 +22,6 @@ import {
   Armchair,
   X,
   Zap,
-  FileText
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useApp } from '../../context/AppContext.jsx';
@@ -31,83 +29,222 @@ import { useWishlist } from '../../context/WishlistContext.jsx';
 import ProfileReduxVault from './ProfileReduxVault.jsx';
 import './Profile.css';
 
+const PROFILE_COMPLETION_FIELDS = [
+  'name',
+  'email',
+  'phone',
+  'passportNumber',
+  'nationality',
+  'homeAirport',
+  'preferredAirline',
+  'dietaryPreference',
+  'seatPreference',
+  'bio',
+];
+
+const HOME_AIRPORTS = [
+  'DEL - Indira Gandhi Intl, Delhi',
+  'BOM - Chhatrapati Shivaji Intl, Mumbai',
+  'BLR - Kempegowda Intl, Bengaluru',
+  'DXB - Dubai International, UAE',
+  'SIN - Singapore Changi',
+  'LHR - London Heathrow, UK',
+  'JFK - New York JFK, USA',
+];
+
+const SEAT_PREFERENCES = [
+  'Window (Front)',
+  'Aisle',
+  'Extra Legroom (Exit Row)',
+  'Extra Legroom',
+  'Window (Rear)',
+];
+
+const DIETARY_PREFERENCES = [
+  'Vegetarian',
+  'Jain / Pure Veg',
+  'Vegan (Strict)',
+  'Standard / Non-Veg',
+  'Standard / No Restriction',
+  'Standard',
+  'Halal Meal',
+  'Kosher Meal',
+  'Gluten Free Meal',
+];
+
+function getProfileFormData(profile) {
+  return Object.fromEntries(
+    PROFILE_COMPLETION_FIELDS.map((field) => [field, profile?.[field] || '']),
+  );
+}
+
+function validateProfile(formData) {
+  const errors = {};
+  const email = formData.email.trim();
+  const phone = formData.phone.trim();
+  const phoneDigits = phone.replace(/\D/g, '').length;
+
+  if (!formData.name.trim()) errors.name = 'Full name is required.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Enter a valid email address.';
+  }
+  if (phone && (!/^[+\d()\s.-]+$/.test(phone) || phoneDigits < 7 || phoneDigits > 15)) {
+    errors.phone = 'Enter a valid phone number.';
+  }
+
+  return errors;
+}
+
 export default function Profile() {
   const navigate = useNavigate();
   const {
     user,
     isAuthenticated,
     updateProfile,
-    logout,
     avatarPresets,
     demoAccounts,
     switchDemoAccount,
     openLoginModal
   } = useAuth();
 
-  const { savedTrips, stats } = useApp();
+  const { savedTrips } = useApp();
   const { wishlist } = useWishlist();
 
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'edit' | 'bookings' | 'security'
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [customAvatarUrl, setCustomAvatarUrl] = useState('');
-
-  // Editable form state initialized with user details
-  const [formData, setFormData] = useState(() => ({
-    name: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    passportNumber: user?.passportNumber || '',
-    nationality: user?.nationality || 'United States',
-    homeAirport: user?.homeAirport || 'DEL - Indira Gandhi Intl',
-    preferredAirline: user?.preferredAirline || 'Air India / Emirates',
-    dietaryPreference: user?.dietaryPreference || 'Vegetarian',
-    seatPreference: user?.seatPreference || 'Window (Front)',
-    bio: user?.bio || ''
+  const [formState, setFormState] = useState(() => ({
+    profile: user,
+    values: getProfileFormData(user),
   }));
+  const [formErrorState, setFormErrorState] = useState(() => ({ profile: user, errors: {} }));
+  const [feedback, setFeedback] = useState(null);
 
   // Security notification toggles
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [priceAlerts, setPriceAlerts] = useState(true);
   const [twoFactorAuth, setTwoFactorAuth] = useState(false);
 
-  // Ensure there is always an active profile user
-  const activeUser = user || demoAccounts?.[0] || {
-    name: 'Alex Morgan',
-    email: 'alex.morgan@globego.travel',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-    membershipTier: 'Platinum Voyager',
-    points: 14250,
-    tierProgress: 78,
-  };
+  const formData = formState.profile === user ? formState.values : getProfileFormData(user);
+  const formErrors = formErrorState.profile === user ? formErrorState.errors : {};
 
+  useEffect(() => {
+    if (!feedback) return undefined;
+    const timeout = window.setTimeout(() => setFeedback(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
+
+  const profileMetrics = useMemo(() => {
+    const trips = Array.isArray(savedTrips) ? savedTrips : [];
+    const destinations = new Set(
+      trips.map((trip) => trip.destination).filter(Boolean),
+    );
+
+    return {
+      tripCount: trips.length,
+      destinationCount: destinations.size,
+      plannedBudget: trips.reduce((total, trip) => total + (Number(trip.budget) || 0), 0),
+      wishlistCount: Array.isArray(wishlist) ? wishlist.length : 0,
+    };
+  }, [savedTrips, wishlist]);
+
+  const profileCompletion = useMemo(() => {
+    if (!user) return 0;
+    const completeFields = PROFILE_COMPLETION_FIELDS.filter(
+      (field) => String(user[field] || '').trim().length > 0,
+    ).length;
+    return Math.round((completeFields / PROFILE_COMPLETION_FIELDS.length) * 100);
+  }, [user]);
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormState({ profile: user, values: { ...formData, [name]: value } });
+    setFormErrorState((previous) => {
+      const currentErrors = previous.profile === user ? previous.errors : {};
+      if (!currentErrors[name]) return previous;
+      const next = { ...currentErrors };
+      delete next[name];
+      return { profile: user, errors: next };
+    });
+    if (feedback?.type === 'error') setFeedback(null);
   };
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
-    updateProfile(formData);
-    setActiveTab('overview');
+    const errors = validateProfile(formData);
+    setFormErrorState({ profile: user, errors });
+    if (Object.keys(errors).length > 0) {
+      setFeedback({ type: 'error', message: 'Please correct the highlighted fields.' });
+      return;
+    }
+
+    try {
+      updateProfile({
+        ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+      });
+      setFeedback({ type: 'success', message: 'Traveler profile saved.' });
+      setActiveTab('overview');
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to save your profile.',
+      });
+    }
   };
 
   const handleSelectAvatar = (url) => {
-    updateProfile({ avatar: url });
-    setAvatarModalOpen(false);
+    try {
+      updateProfile({ avatar: url });
+      setFeedback({ type: 'success', message: 'Profile photo updated.' });
+      setAvatarModalOpen(false);
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to update your profile photo.',
+      });
+    }
   };
 
   const handleApplyCustomAvatar = (e) => {
     e.preventDefault();
-    if (customAvatarUrl.trim()) {
-      updateProfile({ avatar: customAvatarUrl.trim() });
-      setCustomAvatarUrl('');
-      setAvatarModalOpen(false);
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(customAvatarUrl.trim());
+    } catch {
+      setFeedback({ type: 'error', message: 'Enter a valid profile photo URL.' });
+      return;
     }
+
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      setFeedback({ type: 'error', message: 'Profile photo URLs must use HTTP or HTTPS.' });
+      return;
+    }
+
+    handleSelectAvatar(parsedUrl.href);
+    setCustomAvatarUrl('');
   };
 
-  const wishlistCount = Array.isArray(wishlist) ? wishlist.length : 0;
-  const tripsCount = savedTrips ? savedTrips.length : 0;
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="profile-page">
+        <div className="profile-container">
+          <section className="profile-hero-card profile-empty-state">
+            <h1>Sign in to view your profile</h1>
+            <p>Your profile and travel details are available after you sign in.</p>
+            <button type="button" className="btn btn-primary" onClick={openLoginModal}>
+              Log in
+            </button>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  const tripsCount = profileMetrics.tripCount;
+  const tierProgress = Math.min(100, Math.max(0, Number(user.tierProgress) || 0));
 
   return (
     <div className="profile-page">
@@ -120,8 +257,8 @@ export default function Profile() {
             <div className="profile-avatar-stack">
               <div className="avatar-wrapper">
                 <img
-                  src={user.avatar}
-                  alt={`${user.name} profile`}
+                  src={user.avatar || avatarPresets[0]}
+                  alt={`${user.name || 'Traveler'} profile`}
                   className="avatar-img"
                   loading="eager"
                   onError={(e) => {
@@ -142,16 +279,16 @@ export default function Profile() {
 
               <div className="profile-identity">
                 <div className="profile-name-row">
-                  <h1>{user.name}</h1>
+                  <h1>{user.name || 'Traveler'}</h1>
                   <span className="tier-pill-badge">
-                    <Award size={13} /> {user.membershipTier}
+                    <Award size={13} /> {user.membershipTier || 'Member'}
                   </span>
                 </div>
 
                 <div className="profile-meta-line">
-                  <span><Mail size={14} /> {user.email}</span>
-                  <span><MapPin size={14} /> {user.homeAirport.split(' - ')[0]}</span>
-                  <span><Calendar size={14} /> Member since {user.memberSince}</span>
+                  <span><Mail size={14} /> {user.email || 'Email not provided'}</span>
+                  <span><MapPin size={14} /> {user.homeAirport?.split(' - ')[0] || 'Home airport not set'}</span>
+                  <span><Calendar size={14} /> Member since {user.memberSince || 'Recently'}</span>
                 </div>
               </div>
             </div>
@@ -172,29 +309,42 @@ export default function Profile() {
           <div className="profile-tier-banner">
             <div className="tier-banner-top">
               <div>
-                <strong>Voyager Loyalty Status: {user.membershipTier}</strong>
+                <strong>Voyager Loyalty Status: {user.membershipTier || 'Member'}</strong>
                 <span style={{ marginLeft: '8px', color: 'var(--ink-500)' }}>
-                  ({user.tierProgress}% toward Diamond Voyager)
+                  ({tierProgress}% toward your next tier)
                 </span>
               </div>
               <span className="tier-points-tag">
                 <Sparkles size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
-                {user.points.toLocaleString('en-IN')} Reward Miles
+                {Number(user.points || 0).toLocaleString('en-IN')} Reward Miles
               </span>
             </div>
 
             <div className="tier-progress-track">
               <div
                 className="tier-progress-fill"
-                style={{ width: `${user.tierProgress}%` }}
+                style={{ width: `${tierProgress}%` }}
               ></div>
             </div>
 
             <p className="tier-banner-sub">
-              Earn 5,750 more miles to unlock Diamond VIP Lounge Access, free seat selection, and 24/7 dedicated travel concierge.
+              Keep exploring to earn more miles and unlock your next Voyager benefits.
             </p>
           </div>
         </div>
+
+        {feedback && (
+          <div
+            className={`profile-feedback profile-feedback--${feedback.type}`}
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+            aria-live={feedback.type === 'error' ? 'assertive' : 'polite'}
+          >
+            <span>{feedback.message}</span>
+            <button type="button" onClick={() => setFeedback(null)} aria-label="Dismiss message">
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
         {/* NAVIGATION TABS */}
         <div className="profile-tabs-bar">
@@ -251,6 +401,33 @@ export default function Profile() {
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <>
+            <section className="profile-completion-card" aria-label="Profile completion">
+              <div className="profile-completion-heading">
+                <div>
+                  <h2>Profile completion</h2>
+                  <p>
+                    Complete your traveler details to make planning and booking easier.
+                    {' '}You have {profileMetrics.tripCount} saved {profileMetrics.tripCount === 1 ? 'trip' : 'trips'}
+                    {' '}across {profileMetrics.destinationCount} {profileMetrics.destinationCount === 1 ? 'destination' : 'destinations'}.
+                  </p>
+                </div>
+                <strong>{profileCompletion}%</strong>
+              </div>
+              <div
+                className="profile-completion-track"
+                role="progressbar"
+                aria-label="Profile completion"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={profileCompletion}
+              >
+                <span style={{ width: `${profileCompletion}%` }} />
+              </div>
+              <button type="button" className="btn-link" onClick={() => setActiveTab('edit')}>
+                {profileCompletion === 100 ? 'Review your details' : 'Complete your profile'} →
+              </button>
+            </section>
+
             {/* Quick Metrics */}
             <div className="profile-stats-grid">
               <div className="profile-stat-box card">
@@ -258,7 +435,7 @@ export default function Profile() {
                   <Briefcase size={22} />
                 </div>
                 <div className="stat-info-stack">
-                  <span className="stat-val">{stats.trips}</span>
+                  <span className="stat-val">{profileMetrics.tripCount}</span>
                   <span className="stat-lbl">Trips Saved &amp; Planned</span>
                 </div>
               </div>
@@ -268,7 +445,7 @@ export default function Profile() {
                   <Sparkles size={22} />
                 </div>
                 <div className="stat-info-stack">
-                  <span className="stat-val">{user.points.toLocaleString('en-IN')}</span>
+                  <span className="stat-val">{Number(user.points || 0).toLocaleString('en-IN')}</span>
                   <span className="stat-lbl">Voyager Reward Points</span>
                 </div>
               </div>
@@ -278,7 +455,7 @@ export default function Profile() {
                   <Heart size={22} />
                 </div>
                 <div className="stat-info-stack">
-                  <span className="stat-val">{wishlistCount}</span>
+                  <span className="stat-val">{profileMetrics.wishlistCount}</span>
                   <span className="stat-lbl">Wishlisted Destinations</span>
                 </div>
               </div>
@@ -288,8 +465,8 @@ export default function Profile() {
                   <CreditCard size={22} />
                 </div>
                 <div className="stat-info-stack">
-                  <span className="stat-val">₹{Math.round(stats.totalSpent * 0.18).toLocaleString('en-IN')}</span>
-                  <span className="stat-lbl">Member Savings Unlocked</span>
+                  <span className="stat-val">₹{profileMetrics.plannedBudget.toLocaleString('en-IN')}</span>
+                  <span className="stat-lbl">Saved Trip Budget</span>
                 </div>
               </div>
             </div>
@@ -376,22 +553,22 @@ export default function Profile() {
                 <div className="persona-badges-grid">
                   <div className="persona-badge-item">
                     <span className="p-label"><Plane size={12} /> Preferred Airline</span>
-                    <strong className="p-value">{user.preferredAirline}</strong>
+                    <strong className="p-value">{user.preferredAirline || 'Not set'}</strong>
                   </div>
 
                   <div className="persona-badge-item">
                     <span className="p-label"><Armchair size={12} /> Seat Preference</span>
-                    <strong className="p-value">{user.seatPreference}</strong>
+                    <strong className="p-value">{user.seatPreference || 'Not set'}</strong>
                   </div>
 
                   <div className="persona-badge-item">
                     <span className="p-label"><Utensils size={12} /> Dietary Choice</span>
-                    <strong className="p-value">{user.dietaryPreference}</strong>
+                    <strong className="p-value">{user.dietaryPreference || 'Not set'}</strong>
                   </div>
 
                   <div className="persona-badge-item">
                     <span className="p-label"><MapPin size={12} /> Home Departure Hub</span>
-                    <strong className="p-value">{user.homeAirport}</strong>
+                    <strong className="p-value">{user.homeAirport || 'Not set'}</strong>
                   </div>
                 </div>
 
@@ -440,13 +617,19 @@ export default function Profile() {
                           <div>
                             <div className="booking-dest-title">{trip.destination}</div>
                             <div className="booking-dest-sub">
-                              {trip.airline ? `${trip.airline} · Flight ${trip.flightNumber || 'GG-204'}` : `${trip.days || 5} Days Itinerary`}
+                              {trip.airline
+                                ? `${trip.airline}${trip.flightNumber ? ` · Flight ${trip.flightNumber}` : ''}`
+                                : (trip.duration || trip.days)
+                                  ? `${trip.duration || trip.days} Days Itinerary`
+                                  : 'Saved itinerary'}
                             </div>
                           </div>
                         </div>
 
                         <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--expedia-blue)' }}>
-                          ₹{trip.budget ? trip.budget.toLocaleString('en-IN') : '54,000'}
+                          {Number(trip.budget) > 0
+                            ? `₹${Number(trip.budget).toLocaleString('en-IN')}`
+                            : 'Budget not set'}
                         </span>
                       </div>
                     ))}
@@ -537,47 +720,58 @@ export default function Profile() {
             <div className="overview-card-header">
               <h3><Edit3 size={20} /> Edit Traveler Details &amp; Flying Preferences</h3>
               <span style={{ fontSize: '0.82rem', color: 'var(--ink-500)' }}>
-                Changes are automatically synced with flight bookings and AI planner.
+                Changes are saved to your GlobeGo profile and used for future planning.
               </span>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="profile-form-grid">
+            <form onSubmit={handleSaveProfile} className="profile-form-grid" noValidate>
               <div className="profile-field-wrap">
-                <label>Full Legal Name</label>
+                <label htmlFor="profile-name">Full Legal Name</label>
                 <input
                   type="text"
+                  id="profile-name"
                   name="name"
                   value={formData.name}
                   onChange={handleFormChange}
-                  required
+                  aria-invalid={Boolean(formErrors.name)}
+                  aria-describedby={formErrors.name ? 'profile-name-error' : undefined}
                 />
+                {formErrors.name && <span className="profile-field-error" id="profile-name-error">{formErrors.name}</span>}
               </div>
 
               <div className="profile-field-wrap">
-                <label>Registered Email</label>
+                <label htmlFor="profile-email">Registered Email</label>
                 <input
                   type="email"
+                  id="profile-email"
                   name="email"
                   value={formData.email}
                   onChange={handleFormChange}
-                  required
+                  aria-invalid={Boolean(formErrors.email)}
+                  aria-describedby={formErrors.email ? 'profile-email-error' : undefined}
                 />
+                {formErrors.email && <span className="profile-field-error" id="profile-email-error">{formErrors.email}</span>}
               </div>
 
               <div className="profile-field-wrap">
-                <label>Phone Number</label>
+                <label htmlFor="profile-phone">Phone Number</label>
                 <input
                   type="tel"
+                  id="profile-phone"
                   name="phone"
                   value={formData.phone}
                   onChange={handleFormChange}
+                  aria-invalid={Boolean(formErrors.phone)}
+                  aria-describedby={formErrors.phone ? 'profile-phone-error' : undefined}
                 />
+                {formErrors.phone && <span className="profile-field-error" id="profile-phone-error">{formErrors.phone}</span>}
               </div>
 
               <div className="profile-field-wrap">
-                <label>Passport / ID Number</label>
+                <label htmlFor="profile-passport">Passport / ID Number</label>
                 <input
                   type="text"
+                  id="profile-passport"
                   name="passportNumber"
                   value={formData.passportNumber}
                   onChange={handleFormChange}
@@ -586,9 +780,10 @@ export default function Profile() {
               </div>
 
               <div className="profile-field-wrap">
-                <label>Nationality</label>
+                <label htmlFor="profile-nationality">Nationality</label>
                 <input
                   type="text"
+                  id="profile-nationality"
                   name="nationality"
                   value={formData.nationality}
                   onChange={handleFormChange}
@@ -596,26 +791,26 @@ export default function Profile() {
               </div>
 
               <div className="profile-field-wrap">
-                <label>Home Airport Hub</label>
+                <label htmlFor="profile-airport">Home Airport Hub</label>
                 <select
+                  id="profile-airport"
                   name="homeAirport"
                   value={formData.homeAirport}
                   onChange={handleFormChange}
                 >
-                  <option value="DEL - Indira Gandhi Intl, Delhi">DEL - Indira Gandhi Intl, Delhi</option>
-                  <option value="BOM - Chhatrapati Shivaji Intl, Mumbai">BOM - Chhatrapati Shivaji Intl, Mumbai</option>
-                  <option value="BLR - Kempegowda Intl, Bengaluru">BLR - Kempegowda Intl, Bengaluru</option>
-                  <option value="DXB - Dubai International, UAE">DXB - Dubai International, UAE</option>
-                  <option value="SIN - Singapore Changi">SIN - Singapore Changi</option>
-                  <option value="LHR - London Heathrow, UK">LHR - London Heathrow, UK</option>
-                  <option value="JFK - New York JFK, USA">JFK - New York JFK, USA</option>
+                  <option value="">Select a home airport</option>
+                  {formData.homeAirport && !HOME_AIRPORTS.includes(formData.homeAirport) && (
+                    <option value={formData.homeAirport}>{formData.homeAirport}</option>
+                  )}
+                  {HOME_AIRPORTS.map((airport) => <option key={airport} value={airport}>{airport}</option>)}
                 </select>
               </div>
 
               <div className="profile-field-wrap">
-                <label>Preferred Airline</label>
+                <label htmlFor="profile-airline">Preferred Airline</label>
                 <input
                   type="text"
+                  id="profile-airline"
                   name="preferredAirline"
                   value={formData.preferredAirline}
                   onChange={handleFormChange}
@@ -623,39 +818,45 @@ export default function Profile() {
               </div>
 
               <div className="profile-field-wrap">
-                <label>Preferred Seat Location</label>
+                <label htmlFor="profile-seat">Preferred Seat Location</label>
                 <select
+                  id="profile-seat"
                   name="seatPreference"
                   value={formData.seatPreference}
                   onChange={handleFormChange}
                 >
-                  <option value="Window (Front)">Window (Front)</option>
-                  <option value="Aisle">Aisle</option>
-                  <option value="Extra Legroom (Exit Row)">Extra Legroom (Exit Row)</option>
-                  <option value="Window (Rear)">Window (Rear)</option>
+                  <option value="">Select a seat preference</option>
+                  {formData.seatPreference && !SEAT_PREFERENCES.includes(formData.seatPreference) && (
+                    <option value={formData.seatPreference}>{formData.seatPreference}</option>
+                  )}
+                  {SEAT_PREFERENCES.map((preference) => (
+                    <option key={preference} value={preference}>{preference}</option>
+                  ))}
                 </select>
               </div>
 
               <div className="profile-field-wrap">
-                <label>In-Flight Meal &amp; Dietary</label>
+                <label htmlFor="profile-dietary">In-Flight Meal &amp; Dietary</label>
                 <select
+                  id="profile-dietary"
                   name="dietaryPreference"
                   value={formData.dietaryPreference}
                   onChange={handleFormChange}
                 >
-                  <option value="Vegetarian">Vegetarian (Asian / Hindu)</option>
-                  <option value="Jain / Pure Veg">Jain / Pure Veg</option>
-                  <option value="Vegan">Vegan (Strict)</option>
-                  <option value="Standard / Non-Veg">Standard / Non-Veg</option>
-                  <option value="Halal Meal">Halal Meal</option>
-                  <option value="Kosher Meal">Kosher Meal</option>
-                  <option value="Gluten Free">Gluten Free Meal</option>
+                  <option value="">Select a dietary preference</option>
+                  {formData.dietaryPreference && !DIETARY_PREFERENCES.includes(formData.dietaryPreference) && (
+                    <option value={formData.dietaryPreference}>{formData.dietaryPreference}</option>
+                  )}
+                  {DIETARY_PREFERENCES.map((preference) => (
+                    <option key={preference} value={preference}>{preference}</option>
+                  ))}
                 </select>
               </div>
 
               <div className="profile-field-wrap full-span">
-                <label>Traveler Bio &amp; Passions</label>
+                <label htmlFor="profile-bio">Traveler Bio &amp; Passions</label>
                 <textarea
+                  id="profile-bio"
                   name="bio"
                   rows={3}
                   value={formData.bio}
@@ -711,21 +912,26 @@ export default function Profile() {
                     </div>
                     <div>
                       <h4 className="ticket-route-h4">
-                        {trip.origin || user.homeAirport.split(' - ')[0]} → {trip.destination}
+                        {trip.origin || user.homeAirport?.split(' - ')[0] || 'Origin not set'} → {trip.destination}
                       </h4>
                       <div className="ticket-sub-details">
                         <span><Calendar size={13} /> {trip.departDate || 'Upcoming Trip'}</span>
                         {trip.airline && <span><Plane size={13} /> {trip.airline} ({trip.flightNumber || 'GG-102'})</span>}
-                        <span><Clock size={13} /> Saved on {new Date(trip.savedAt || Date.now()).toLocaleDateString()}</span>
+                        <span>
+                          <Clock size={13} />
+                          {trip.savedAt ? `Saved on ${new Date(trip.savedAt).toLocaleDateString()}` : 'Recently saved'}
+                        </span>
                       </div>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-500)', display: 'block' }}>Total Paid</span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-500)', display: 'block' }}>Planned Budget</span>
                       <strong style={{ fontSize: '1.25rem', color: 'var(--expedia-blue)' }}>
-                        ₹{trip.budget ? trip.budget.toLocaleString('en-IN') : '54,000'}
+                        {Number(trip.budget) > 0
+                          ? `₹${Number(trip.budget).toLocaleString('en-IN')}`
+                          : 'Not set'}
                       </strong>
                     </div>
 
@@ -893,12 +1099,13 @@ export default function Profile() {
                 ))}
               </div>
 
-              <form onSubmit={handleApplyCustomAvatar} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-700)' }}>
+              <form onSubmit={handleApplyCustomAvatar} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <label htmlFor="custom-avatar-url" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-700)' }}>
                   Or enter image URL:
                 </label>
                 <input
                   type="url"
+                  id="custom-avatar-url"
                   placeholder="https://images.unsplash.com/..."
                   value={customAvatarUrl}
                   onChange={(e) => setCustomAvatarUrl(e.target.value)}

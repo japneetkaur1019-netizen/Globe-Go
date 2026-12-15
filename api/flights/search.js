@@ -1,4 +1,4 @@
-import { searchDuffelFlights } from '../../server.js';
+import { searchIgnavFlights } from '../../server.js';
 
 export async function POST(request) {
   let search;
@@ -13,7 +13,7 @@ export async function POST(request) {
   }
 
   try {
-    return Response.json(await searchDuffelFlights(search));
+    return Response.json(await searchIgnavFlights(search));
   } catch (error) {
     return Response.json({ error: error.message || 'Flight search failed.' }, { status: error.status || 502 });
   }

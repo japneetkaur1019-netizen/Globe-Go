@@ -67,7 +67,7 @@ export default function SavedFlights() {
                       <Trash2 size={15} /> Remove
                     </button>
                   </div>
-                  <small className="saved-flight-checked">{flight.source === "duffel" ? "Live quote" : "Demo estimate"} · Last checked {new Date(flight.lastChecked).toLocaleString()}</small>
+                  <small className="saved-flight-checked">{flight.source === "ignav" ? "Live fare data" : "Demo estimate"} · Last checked {new Date(flight.lastChecked).toLocaleString()}</small>
                 </article>
               );
             })}

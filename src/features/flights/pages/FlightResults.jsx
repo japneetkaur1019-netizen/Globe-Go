@@ -200,11 +200,11 @@ export default function FlightResults() {
       <div className="results-container">
 
         <div role={dataSource === "unavailable" ? "alert" : "status"} className="card" style={{ padding: "12px 16px", marginBottom: 16 }}>
-          {dataSource === "duffel"
-            ? "Live flight offers from Duffel. Airline prices and availability can change."
+          {dataSource === "ignav"
+            ? "Live flight offers from Ignav. Airline prices and availability can change."
             : dataSource === "unavailable"
               ? `Flight search service unavailable: ${sourceMessage || "Check that the API server is running."}`
-              : `Demo flight estimates${sourceMessage ? `: ${sourceMessage}` : ". Live availability requires a Duffel token."}`}
+              : `Demo flight estimates${sourceMessage ? `: ${sourceMessage}` : ". Live availability requires an Ignav API key."}`}
           {dataSource === "unavailable" && (
             <button type="button" className="btn btn-outline" onClick={() => setRequestAttempt((attempt) => attempt + 1)}>
               Retry search
@@ -367,7 +367,7 @@ export default function FlightResults() {
             {/* Trust badge info */}
             <div className="filter-trust-badge">
               <ShieldCheck size={16} color="#107c41" />
-              <span>{dataSource === "duffel" ? "Live offer totals include taxes; baggage depends on the fare." : "Demo estimates only; baggage and fees may vary."}</span>
+              <span>{dataSource === "ignav" ? "Live fare data; prices and availability can change. Check fare details before booking." : "Demo estimates only; baggage and fees may vary."}</span>
             </div>
           </aside>
 
@@ -399,8 +399,8 @@ export default function FlightResults() {
             {filteredFlights.length === 0 ? (
               <div className="no-flights-found card">
                 <Plane size={36} className="text-muted" />
-                <h3>{dataSource === "unavailable" ? "Could not load flight results" : dataSource === "duffel" ? "No live offers found" : "No flights match the current filters"}</h3>
-                <p>{dataSource === "unavailable" || dataSource === "duffel" ? (sourceMessage || "Try different dates or airports.") : "Try resetting the stops or airline filters on the left."}</p>
+                <h3>{dataSource === "unavailable" ? "Could not load flight results" : dataSource === "ignav" ? "No live offers found" : "No flights match the current filters"}</h3>
+                <p>{dataSource === "unavailable" || dataSource === "ignav" ? (sourceMessage || "Try different dates or airports.") : "Try resetting the stops or airline filters on the left."}</p>
                 {dataSource === "unavailable" ? (
                   <button type="button" className="btn btn-outline" onClick={() => setRequestAttempt((attempt) => attempt + 1)}>
                     Retry search

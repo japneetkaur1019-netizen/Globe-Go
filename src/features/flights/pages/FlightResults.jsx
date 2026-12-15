@@ -147,7 +147,11 @@ export default function FlightResults() {
       if (remaining.length < 2) setComparisonOpen(false);
       return;
     }
-    if (compareIds.length < 3) setCompareIds([...compareIds, flightId]);
+    if (compareIds.length < 3) {
+      const nextIds = [...compareIds, flightId];
+      setCompareIds(nextIds);
+      if (nextIds.length >= 2) setComparisonOpen(true);
+    }
   };
 
   // Loading state while the REST request is running
@@ -547,6 +551,14 @@ export default function FlightResults() {
                     </button>
                   </div>
                 </div>
+
+                {compareFlights.length < 2 && (
+                  <p className="flight-comparison-hint" role="status">
+                    {availableFlights.length < 2
+                      ? "Only one flight option is available, so there’s nothing to compare yet. Change your search to find another option."
+                      : "Select one more flight with its Compare button to see the comparison."}
+                  </p>
+                )}
 
                 {comparisonOpen && (
                   <div className="flight-comparison-table-wrap">

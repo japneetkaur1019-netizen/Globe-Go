@@ -580,6 +580,12 @@
   gap: 8px;
 }
 
+.flight-comparison-hint {
+  margin: 14px 0 0;
+  color: var(--ink-500);
+  font-size: 0.9rem;
+}
+
 .flight-comparison-table-wrap {
   margin-top: 16px;
   overflow-x: auto;
